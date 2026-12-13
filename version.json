@@ -1,9 +1,10 @@
 {
-  "version": "4.20.0",
+  "version": "4.20.1",
+  "forceReload": true,
   "releaseDate": "December 13, 2026",
   "notes": [
-    "Added 1-click View as Client button in Admin.",
-    "Added Admin Preview Mode banner to Client Portal.",
-    "Added seamless Back to Admin ledger return link."
+    "Switched HTML and JS caching to Network-First.",
+    "Added automatic stale-tab reload on new releases.",
+    "Fixed delayed UI updates from Service Worker cache."
   ]
 }

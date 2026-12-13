@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v4.20.1] - 2026-12-13
+### Fixed
+- Fixed More dropdown clipping behind the Ledger table card.
+- Switched Service Worker to Network-First for HTML and JS.
+- Added automatic stale-tab reload on new app releases.
+- Purged old Service Worker caches immediately on activation.
+
 ## [v4.20.0] - 2026-12-13
 ### Added
 - Added 1-click View as Client button in Admin.

@@ -1,6 +1,6 @@
 // BDC Vault PWA & wosBDC Style Live App Update Alert Engine
 (function() {
-  const CURRENT_BUILD_VERSION = "4.20.0";
+  const CURRENT_BUILD_VERSION = "4.20.1";
   let deferredPrompt = null;
 
   // 1. Version Comparison Logic (from wosBDC)
@@ -162,6 +162,22 @@
       const data = await res.json();
       if (data && data.version) {
         if (isVersionOutdated(CURRENT_BUILD_VERSION, data.version)) {
+          // Auto-reload stale/hidden tabs or when forceReload is enabled (60s anti-loop guard)
+          if (data.forceReload === true || document.visibilityState === 'hidden') {
+            const lastReload = parseInt(localStorage.getItem('bdc_last_force_reload') || '0', 10);
+            if (Date.now() - lastReload > 60000) {
+              localStorage.setItem('bdc_last_force_reload', String(Date.now()));
+              localStorage.setItem('bdc_app_version', data.version);
+              if ('caches' in window) {
+                try {
+                  const keys = await caches.keys();
+                  for (let k of keys) await caches.delete(k);
+                } catch (e) {}
+              }
+              window.location.reload();
+              return;
+            }
+          }
           showUpdateBanner(data);
           if (btn) {
             btn.innerHTML = '✨ Update Available!';
