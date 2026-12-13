@@ -1,6 +1,6 @@
 // BDC Vault PWA & wosBDC Style Live App Update Alert Engine
 (function() {
-  const CURRENT_BUILD_VERSION = "4.19.0";
+  const CURRENT_BUILD_VERSION = "4.20.0";
   let deferredPrompt = null;
 
   // 1. Version Comparison Logic (from wosBDC)

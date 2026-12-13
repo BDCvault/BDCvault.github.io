@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v4.20.0] - 2026-12-13
+### Added
+- Added 1-click View as Client button in Admin.
+- Added Admin Preview Mode banner in Client Portal.
+- Added Back to Admin return link to ledger.
+
 ## [v4.19.0] - 2026-12-13
 ### Changed
 - Redesigned admin workspace with wider split-pane borrower rail.

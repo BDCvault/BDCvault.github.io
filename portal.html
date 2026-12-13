@@ -57,14 +57,24 @@
       <a href="index.html" class="brand">
         <div class="brand-logo">💎</div>
         <div>
-          <div class="brand-title">BDC Vault <span class="bdc-version-tag" style="font-size:0.75rem; background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:1px 6px; border-radius:6px; font-weight:700; margin-left:4px;">v4.7.0</span></div>
+          <div class="brand-title">BDC Vault <span class="bdc-version-tag" style="font-size:0.75rem; background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:1px 6px; border-radius:6px; font-weight:700; margin-left:4px;">v4.20.0</span></div>
           <span class="brand-sub">Private Client Portal</span>
         </div>
       </a>
       <div style="display:flex; gap:12px; align-items:center;">
-        <button class="btn-signout" onclick="clientSignOut()">🚪 Sign Out</button>
+        <button class="btn-signout" id="btnClientSignOut" onclick="clientSignOut()">🚪 Sign Out</button>
       </div>
     </nav>
+
+    <!-- ADMIN PREVIEW BANNER -->
+    <div id="adminPreviewBanner" style="display:none; background:linear-gradient(135deg, rgba(168,85,247,0.2), rgba(16,185,129,0.16)); border:1px solid rgba(168,85,247,0.45); border-radius:14px; padding:12px 16px; margin-bottom:18px; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div style="font-size:0.86rem; color:white; font-weight:600;">
+        👁️ Admin Preview Mode &mdash; Viewing as <strong id="adminPreviewClientName" style="color:#d8b4fe;"></strong>
+      </div>
+      <button type="button" id="btnBackToAdmin" onclick="returnToAdminPortal()" style="background:linear-gradient(135deg, #a855f7, #6366f1); color:white; border:none; padding:8px 14px; border-radius:10px; font-size:0.82rem; font-weight:700; cursor:pointer;">
+        ← Back to Admin
+      </button>
+    </div>
 
     <div id="loader" style="text-align:center; padding:40px; color:var(--primary-purple); font-weight:600;">
       ⏳ Decrypting account ledger...
@@ -199,25 +209,53 @@
   <script src="app.js"></script>
   <script src="pwa.js"></script>
   <script>
-    // 1. Enforce Mandatory Authentication
+    // 1. Enforce Mandatory Authentication (with Authorized Admin Preview Mode)
+    const urlParams = new URLSearchParams(window.location.search);
+    const previewClient = urlParams.get('preview');
+    const adminAuthRaw = sessionStorage.getItem('bdc_admin_auth');
     const sessionRaw = sessionStorage.getItem('bdc_client_session');
     let authenticatedClient = null;
     let authenticatedEmail = null;
+    let isAdminPreview = false;
 
-    if (!sessionRaw) {
-      // Redirect unauthenticated visitor to login
-      window.location.replace('login.html?msg=unauthorized');
-    } else {
+    if (previewClient && adminAuthRaw) {
       try {
-        const session = JSON.parse(sessionRaw);
-        authenticatedClient = session.clientName;
-        authenticatedEmail = session.email || '';
-        if (!authenticatedClient) {
+        const adminSession = JSON.parse(adminAuthRaw);
+        if (adminSession && (adminSession.email || adminSession.displayName)) {
+          isAdminPreview = true;
+          authenticatedClient = previewClient;
+          authenticatedEmail = '';
+          const banner = document.getElementById('adminPreviewBanner');
+          const nameSpan = document.getElementById('adminPreviewClientName');
+          const signOutBtn = document.getElementById('btnClientSignOut');
+          if (banner) banner.style.display = 'flex';
+          if (nameSpan) nameSpan.innerText = previewClient;
+          if (signOutBtn) signOutBtn.style.display = 'none';
+        }
+      } catch(e) {}
+    }
+
+    if (!isAdminPreview) {
+      if (!sessionRaw) {
+        // Redirect unauthenticated visitor to login
+        window.location.replace('login.html?msg=unauthorized');
+      } else {
+        try {
+          const session = JSON.parse(sessionRaw);
+          authenticatedClient = session.clientName;
+          authenticatedEmail = session.email || '';
+          if (!authenticatedClient) {
+            window.location.replace('login.html?msg=unauthorized');
+          }
+        } catch(e) {
           window.location.replace('login.html?msg=unauthorized');
         }
-      } catch(e) {
-        window.location.replace('login.html?msg=unauthorized');
       }
+    }
+
+    function returnToAdminPortal() {
+      const target = authenticatedClient ? `?client=${encodeURIComponent(authenticatedClient)}` : '';
+      window.location.href = `admin.html${target}#ledger`;
     }
 
     function openReportPaymentModal() {

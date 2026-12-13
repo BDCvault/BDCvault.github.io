@@ -1,10 +1,9 @@
 {
-  "version": "4.19.0",
+  "version": "4.20.0",
   "releaseDate": "December 13, 2026",
   "notes": [
-    "Redesigned admin workspace with wider 1280px split-pane layout.",
-    "Added Quick Post Transaction modal with 1-click presets.",
-    "Added live balance preview and borrower KPI strip.",
-    "Consolidated navigation into 5 clean executive tabs."
+    "Added 1-click View as Client button in Admin.",
+    "Added Admin Preview Mode banner to Client Portal.",
+    "Added seamless Back to Admin ledger return link."
   ]
 }

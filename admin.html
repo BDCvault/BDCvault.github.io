@@ -764,7 +764,7 @@
       <a href="index.html" class="brand">
         <div class="brand-logo">💎</div>
         <div>
-          <div class="brand-title">BDC Vault <span class="bdc-version-tag" style="font-size:0.75rem; background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:1px 6px; border-radius:6px; font-weight:700; margin-left:4px;">v4.19.0</span></div>
+          <div class="brand-title">BDC Vault <span class="bdc-version-tag" style="font-size:0.75rem; background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:1px 6px; border-radius:6px; font-weight:700; margin-left:4px;">v4.20.0</span></div>
           <span class="brand-sub">Executive Center</span>
         </div>
       </a>
@@ -813,7 +813,7 @@
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
           <span class="bdc-version-tag" style="background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:4px 8px; border-radius:6px; font-weight:700; font-size:0.75rem; cursor:pointer;">
-            v4.19.0
+            v4.20.0
           </span>
           <span style="color:#10b981; background:rgba(16,185,129,0.15); padding:4px 10px; border-radius:8px; font-weight:600; font-size:0.75rem;">
             🛡️ Firebase Authorized
@@ -1077,10 +1077,12 @@
 
                 <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                   <div id="ledgerInterestStatusBox" style="display:flex; align-items:center;"></div>
+                  <button type="button" id="btnViewAsClient" class="action-btn-sm btn-edit" onclick="openActiveClientPortalPreview()" style="padding:9px 12px; font-size:0.82rem; background:rgba(16,185,129,0.14); color:#6ee7b7; border-color:rgba(16,185,129,0.35);">👁️ View as Client</button>
                   <button class="btn-primary" onclick="openQuickTxModal()" style="padding:9px 14px; font-size:0.82rem;">⚡ + Post Tx</button>
                   <div class="more-menu-wrap">
                     <button type="button" id="borrowerMoreBtn" onclick="toggleBorrowerMoreMenu(event)" class="action-btn-sm btn-edit" style="padding:9px 12px; font-size:0.82rem;">⋯ More</button>
                     <div id="borrowerMoreMenu" class="more-menu-dropdown">
+                      <button type="button" class="more-menu-item" onclick="closeBorrowerMoreMenu(); openActiveClientPortalPreview()">👁️ View Client Portal</button>
                       <button type="button" class="more-menu-item" onclick="closeBorrowerMoreMenu(); quickSendActivePasswordReset()">🔑 Send Password Reset Link</button>
                       <button type="button" class="more-menu-item" onclick="closeBorrowerMoreMenu(); openActiveDirectPasswordModal()">✏️ Set Password Directly</button>
                       <button type="button" class="more-menu-item" onclick="closeBorrowerMoreMenu(); openEmailPreviewModal()">📧 Preview Email Templates</button>
@@ -1756,7 +1758,7 @@
     </div>
 
     <footer>
-      BDC Vault <span class="bdc-version-tag" style="color:#c084fc; font-weight:700; cursor:pointer;">v4.19.0</span> &bull; Executive Command Center
+      BDC Vault <span class="bdc-version-tag" style="color:#c084fc; font-weight:700; cursor:pointer;">v4.20.0</span> &bull; Executive Command Center
     </footer>
 
   </div>
@@ -3312,6 +3314,15 @@
       if (m) m.style.display = 'flex';
     }
 
+    function openActiveClientPortalPreview() {
+      const target = activeBorrowerName || (document.getElementById('ledgerClientSelect')?.value || '');
+      if (!target) {
+        alert('Please select a borrower first.');
+        return;
+      }
+      window.location.href = `portal.html?preview=${encodeURIComponent(target)}`;
+    }
+
     function closeEmailPreviewModal() {
       const m = document.getElementById('emailPreviewModal');
       if (m) m.style.display = 'none';
@@ -3717,10 +3728,20 @@
       if (userObj.photoURL) {
         document.getElementById('userAvatarImg').src = userObj.photoURL;
       }
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const returnClient = urlParams.get('client');
+      if (returnClient) {
+        activeBorrowerName = returnClient;
+      }
       
       loadDashboard();
       loadBorrowersDirectory();
       loadApplicationsList();
+
+      if (window.location.hash === '#ledger' || returnClient) {
+        switchToLedgerTab();
+      }
     }
 
     // Auto-restore active session if already logged in
