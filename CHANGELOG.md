@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v4.21.0] - 2026-12-13
+### Changed
+- Moved Quick Pay strip above Client Transaction History.
+- Added 3-card client KPI strip and ledger filter pills.
+- Added 1-click Copy Handle and Pay Full Balance chip.
+- Removed fake $5,000 fallback on empty client ledgers.
+
 ## [v4.20.1] - 2026-12-13
 ### Fixed
 - Fixed More dropdown clipping behind the Ledger table card.

@@ -1,10 +1,11 @@
 {
-  "version": "4.20.1",
+  "version": "4.21.0",
   "forceReload": true,
   "releaseDate": "December 13, 2026",
   "notes": [
-    "Switched HTML and JS caching to Network-First.",
-    "Added automatic stale-tab reload on new releases.",
-    "Fixed delayed UI updates from Service Worker cache."
+    "Moved Quick Pay buttons above Client Transaction History.",
+    "Added 3-card client summary strip and transaction filters.",
+    "Added 1-click Copy Handle and Pay Full Balance.",
+    "Removed fake $5,000 fallback on empty client ledgers."
   ]
 }
