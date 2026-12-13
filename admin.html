@@ -357,6 +357,8 @@
       padding: 28px;
       max-width: 500px;
       width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
       box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
     }
     
@@ -476,7 +478,7 @@
     }
     @media (max-width: 768px) {
       .container { padding: 0 12px; }
-      .card { padding: 20px 14px; border-radius: 18px; }
+      .card { padding: 18px 14px; border-radius: 18px; }
       .myloans-grid {
         grid-template-columns: 1fr;
       }
@@ -487,22 +489,287 @@
         padding: 16px 14px;
       }
     }
+
+    /* Executive Split-Pane & Quick-Entry Styles */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 290px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .workspace-rail {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 16px;
+      position: sticky;
+      top: 16px;
+    }
+    .workspace-detail {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .borrower-rail-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 540px;
+      overflow-y: auto;
+      margin-top: 10px;
+      padding-right: 2px;
+    }
+    .borrower-rail-item {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: rgba(15, 23, 42, 0.55);
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .borrower-rail-item:hover {
+      border-color: rgba(168, 85, 247, 0.35);
+      background: rgba(30, 41, 59, 0.7);
+    }
+    .borrower-rail-item.active {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(99, 102, 241, 0.18));
+      border-color: rgba(168, 85, 247, 0.6);
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.18);
+    }
+    .rail-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(148, 163, 184, 0.15);
+      color: #e2e8f0;
+      font-weight: 700;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .borrower-rail-item.active .rail-avatar {
+      background: linear-gradient(135deg, #a855f7, #6366f1);
+      color: white;
+    }
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .kpi-mini-card {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .kpi-mini-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+    .kpi-mini-val {
+      font-family: var(--font-heading);
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: white;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .tx-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .tx-filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tx-filter-pill {
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(15, 23, 42, 0.7);
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tx-filter-pill.active {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.28), rgba(99, 102, 241, 0.28));
+      color: white;
+      border-color: rgba(168, 85, 247, 0.55);
+    }
+    .tx-date-nowrap {
+      white-space: nowrap;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .tx-type-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .tx-badge-pay { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .tx-badge-fee { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .tx-badge-int { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .tx-badge-chg { background: rgba(168, 85, 247, 0.16); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.32); }
+    .more-menu-wrap {
+      position: relative;
+    }
+    .more-menu-dropdown {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      width: 220px;
+      background: #0f172a;
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 6px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.65);
+      z-index: 60;
+      display: none;
+    }
+    .more-menu-dropdown.open {
+      display: block;
+    }
+    .more-menu-item {
+      width: 100%;
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: transparent;
+      border: none;
+      color: #e2e8f0;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .more-menu-item:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .more-menu-item.danger {
+      color: #fca5a5;
+    }
+    .more-menu-item.danger:hover {
+      background: rgba(239, 68, 68, 0.14);
+    }
+    .type-pill-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .type-pill-btn {
+      padding: 9px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+    .type-pill-btn.active-pay {
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+    }
+    .type-pill-btn.active-fee {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+    }
+    .type-pill-btn.active-chg {
+      border-color: #a855f7;
+      background: rgba(168, 85, 247, 0.18);
+      color: #d8b4fe;
+    }
+    .preset-chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .preset-chip {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border-color);
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .preset-chip:hover {
+      border-color: rgba(168, 85, 247, 0.6);
+      color: white;
+    }
+    .inbox-split-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 960px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .workspace-rail {
+        position: static;
+      }
+      .borrower-rail-list {
+        max-height: 240px;
+      }
+      .kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 520px) {
+      .type-pill-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
   </style>
 </head>
 <body>
 
-  <div class="container" style="max-width:920px;">
+  <div class="container" style="max-width:1280px;">
     
     <!-- NAVBAR -->
-    <nav class="navbar">
+    <nav class="navbar" style="flex-wrap:wrap; gap:12px;">
       <a href="index.html" class="brand">
         <div class="brand-logo">💎</div>
         <div>
-          <div class="brand-title">BDC Vault <span class="bdc-version-tag" style="font-size:0.75rem; background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:1px 6px; border-radius:6px; font-weight:700; margin-left:4px;">v4.10.0</span></div>
+          <div class="brand-title">BDC Vault <span class="bdc-version-tag" style="font-size:0.75rem; background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:1px 6px; border-radius:6px; font-weight:700; margin-left:4px;">v4.19.0</span></div>
           <span class="brand-sub">Executive Center</span>
         </div>
       </a>
-      <div style="display:flex; gap:16px; align-items:center;">
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <button id="navbarQuickTxBtn" class="btn-primary" onclick="openQuickTxModal()" style="display:none; padding:8px 14px; font-size:0.82rem; background:linear-gradient(135deg, #a855f7, #6366f1);">⚡ + Quick Transaction</button>
         <a href="index.html" class="nav-link">Portal Home ➔</a>
         <button id="logoutBtn" onclick="window.firebaseAuth.signOut()" style="display:none; background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid rgba(239,68,68,0.3); padding:6px 14px; border-radius:8px; font-weight:600; cursor:pointer;">Sign Out</button>
       </div>
@@ -546,7 +813,7 @@
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
           <span class="bdc-version-tag" style="background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:4px 8px; border-radius:6px; font-weight:700; font-size:0.75rem; cursor:pointer;">
-            v4.10.0
+            v4.19.0
           </span>
           <span style="color:#10b981; background:rgba(16,185,129,0.15); padding:4px 10px; border-radius:8px; font-weight:600; font-size:0.75rem;">
             🛡️ Firebase Authorized
@@ -554,27 +821,21 @@
         </div>
       </div>
 
-      <!-- MAIN ADMIN NAVIGATION TABS -->
+      <!-- MAIN ADMIN NAVIGATION TABS (5 CLEAN TABS) -->
       <div class="admin-nav-tabs">
-        <button class="admin-tab-btn active" onclick="switchAdminSection('overview', this)">
+        <button class="admin-tab-btn active" id="tabBtnOverview" onclick="switchAdminSection('overview', this)">
           📊 Overview
         </button>
-        <button class="admin-tab-btn" id="tabBtnApplications" onclick="switchAdminSection('applications', this)">
-          📥 Applications <span id="pendingAppsTabBadge" style="display:none; background:#ef4444; color:white; font-size:0.7rem; font-weight:800; padding:2px 6px; border-radius:10px; margin-left:4px;">0</span>
-        </button>
-        <button class="admin-tab-btn" id="tabBtnAccounts" onclick="switchAdminSection('accounts', this)">
-          👥 Accounts & Borrowers
-        </button>
         <button class="admin-tab-btn" id="tabBtnLedger" onclick="switchAdminSection('ledger', this)">
-          📝 Ledger & Edit Tx <span id="pendingPaymentsTabBadge" style="display:none; background:#10b981; color:white; font-size:0.7rem; font-weight:800; padding:2px 6px; border-radius:10px; margin-left:4px;">0</span>
+          📒 Accounts &amp; Ledger
+        </button>
+        <button class="admin-tab-btn" id="tabBtnInbox" onclick="switchAdminSection('inbox', this)">
+          📥 Inbox <span id="inboxTabBadge" style="display:none; background:#ef4444; color:white; font-size:0.7rem; font-weight:800; padding:2px 6px; border-radius:10px; margin-left:4px;">0</span>
         </button>
         <button class="admin-tab-btn" id="tabBtnRecurring" onclick="switchAdminSection('recurring', this)">
           🔁 Recurring Bills
         </button>
-        <button class="admin-tab-btn" onclick="switchAdminSection('emails', this)">
-          📧 Email Suite
-        </button>
-        <button class="admin-tab-btn" onclick="switchAdminSection('myloans', this)">
+        <button class="admin-tab-btn" id="tabBtnMyLoans" onclick="switchAdminSection('myloans', this)">
           💸 Loans I Owe
         </button>
       </div>
@@ -590,7 +851,7 @@
               <div style="color:var(--text-muted); font-size:0.85rem;" id="overviewUnderwritingAlertText">You have pending borrower applications in the Underwriting Inbox.</div>
             </div>
           </div>
-          <button class="btn-primary" onclick="switchToApplicationsTab()" style="padding:8px 16px; font-size:0.85rem; background:linear-gradient(135deg, #a855f7, #6366f1);">Review Inbox ➔</button>
+          <button class="btn-primary" onclick="switchToInboxTab()" style="padding:8px 16px; font-size:0.85rem; background:linear-gradient(135deg, #a855f7, #6366f1);">Review Inbox ➔</button>
         </div>
 
         <!-- OVERVIEW PAYMENT NOTICES ALERT BANNER -->
@@ -602,7 +863,7 @@
               <div style="color:var(--text-muted); font-size:0.85rem;" id="overviewPaymentAlertText">You have pending payment notices waiting to be credited to ledgers.</div>
             </div>
           </div>
-          <button class="btn-primary" onclick="switchToLedgerTab()" style="padding:8px 16px; font-size:0.85rem; background:linear-gradient(135deg, #10b981, #059669);">Review Payments ➔</button>
+          <button class="btn-primary" onclick="switchToInboxTab()" style="padding:8px 16px; font-size:0.85rem; background:linear-gradient(135deg, #10b981, #059669);">Review Payments ➔</button>
         </div>
 
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:24px;">
@@ -622,10 +883,17 @@
 
         <!-- AUTOMATED FINANCIAL ENGINES CARD -->
         <div class="card" style="margin-bottom:24px;">
-          <h3 style="font-family:var(--font-heading); font-size:1.25rem; margin-bottom:8px; color:white;">⚡ Automated Financial Engines & Bots</h3>
-          <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:16px;">
-            Execute automated loan calculation routines on demand or rely on scheduled monthly trigger bots.
-          </p>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+            <div>
+              <h3 style="font-family:var(--font-heading); font-size:1.25rem; margin-bottom:6px; color:white;">⚡ Automated Financial Engines &amp; Bots</h3>
+              <p style="color:var(--text-muted); font-size:0.85rem; margin:0;">
+                Execute automated loan calculation routines on demand or rely on scheduled monthly trigger bots.
+              </p>
+            </div>
+            <button class="action-btn-sm btn-edit" onclick="openEmailPreviewModal()" style="padding:8px 14px; font-size:0.82rem;">
+              📧 Preview Email Templates
+            </button>
+          </div>
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
             <button class="btn-primary" onclick="triggerMonthlyInterestEngine(this)" style="padding:12px; font-size:0.88rem; background:linear-gradient(135deg, #a855f7, #6366f1);">
               📈 Run Monthly APR Interest
@@ -648,328 +916,236 @@
         </div>
       </div>
 
-      <!-- SECTION 2: APPLICATIONS & UNDERWRITING INBOX -->
-      <div id="sectionApplications" style="display:none;">
-        
-        <!-- HEADER & ACTIONS -->
-        <div class="card" style="margin-bottom:20px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-            <div>
-              <h3 style="font-family:var(--font-heading); font-size:1.35rem; color:white; margin-bottom:4px; display:flex; align-items:center; gap:8px;">
-                📥 Underwriting & Applications Inbox <span id="kpiPendingHeaderBadge" style="font-size:0.75rem; background:rgba(239,68,68,0.2); color:#fca5a5; border:1px solid rgba(239,68,68,0.4); padding:3px 8px; border-radius:6px;">0 Pending</span>
-              </h3>
-              <p style="color:var(--text-muted); font-size:0.85rem; margin:0;">
-                Review incoming credit line requests from apply.html. 1-click approve to initialize ledger accounts and dispatch welcome emails.
-              </p>
-            </div>
-            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-              <button class="action-btn-sm btn-edit" onclick="loadApplicationsList(true)" style="padding:10px 16px; font-size:0.85rem;">
-                🔄 Refresh Applications
-              </button>
-            </div>
-          </div>
-        </div>
+      <!-- SECTION 2: UNIFIED INBOX (PAYMENT VERIFICATIONS + APPLICATIONS) -->
+      <div id="sectionInbox" style="display:none;">
+        <div class="inbox-split-grid">
 
-        <!-- KPI SUMMARY GRID -->
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:12px; margin-bottom:20px;">
-          <div class="card" style="padding:16px; margin:0; border-color:rgba(239,68,68,0.3); background:rgba(239,68,68,0.04);">
-            <div style="font-size:0.7rem; text-transform:uppercase; color:#fca5a5; font-weight:700; letter-spacing:0.5px;">Pending Underwriting</div>
-            <div style="font-family:var(--font-heading); font-size:1.6rem; font-weight:800; color:#ef4444; margin:4px 0;" id="kpiPendingAppsCount">0</div>
-            <div style="font-size:0.7rem; color:var(--text-muted);">Awaiting decision</div>
-          </div>
-
-          <div class="card" style="padding:16px; margin:0; border-color:rgba(168,85,247,0.3); background:rgba(168,85,247,0.04);">
-            <div style="font-size:0.7rem; text-transform:uppercase; color:#d8b4fe; font-weight:700; letter-spacing:0.5px;">Requested Capital</div>
-            <div style="font-family:var(--font-heading); font-size:1.6rem; font-weight:800; color:#c084fc; margin:4px 0;" id="kpiPendingAppsVolume">$0.00</div>
-            <div style="font-size:0.7rem; color:var(--text-muted);">Total requested</div>
-          </div>
-
-          <div class="card" style="padding:16px; margin:0; border-color:rgba(16,185,129,0.3); background:rgba(16,185,129,0.04);">
-            <div style="font-size:0.7rem; text-transform:uppercase; color:#6ee7b7; font-weight:700; letter-spacing:0.5px;">Approved Accounts</div>
-            <div style="font-family:var(--font-heading); font-size:1.6rem; font-weight:800; color:#10b981; margin:4px 0;" id="kpiApprovedAppsCount">0</div>
-            <div style="font-size:0.7rem; color:var(--text-muted);">Activated accounts</div>
-          </div>
-
-          <div class="card" style="padding:16px; margin:0; border-color:rgba(59,130,246,0.3); background:rgba(59,130,246,0.04);">
-            <div style="font-size:0.7rem; text-transform:uppercase; color:#93c5fd; font-weight:700; letter-spacing:0.5px;">Approval Rate</div>
-            <div style="font-family:var(--font-heading); font-size:1.6rem; font-weight:800; color:#3b82f6; margin:4px 0;" id="kpiAppApprovalRate">100%</div>
-            <div style="font-size:0.7rem; color:var(--text-muted);">Conversion</div>
-          </div>
-        </div>
-
-        <!-- PENDING APPLICATIONS CARDS -->
-        <div class="card" style="margin-bottom:24px;">
-          <h4 style="font-family:var(--font-heading); font-size:1.15rem; color:white; margin-bottom:14px; display:flex; align-items:center; gap:8px;">
-            ⚡ Pending Action Required <span id="pendingActionCountBadge" style="font-size:0.75rem; background:#ef4444; color:white; padding:2px 6px; border-radius:10px;">0</span>
-          </h4>
-          
-          <div id="pendingApplicationsContainer">
-            <div style="text-align:center; padding:24px; color:var(--text-muted);">Loading pending applications...</div>
-          </div>
-        </div>
-
-        <!-- ALL APPLICATIONS HISTORY TABLE -->
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
-            <div>
-              <h4 style="font-family:var(--font-heading); font-size:1.15rem; color:white; margin:0;">📑 All Applications & Audit Trail</h4>
-              <p style="color:var(--text-muted); font-size:0.8rem; margin:2px 0 0 0;">Comprehensive history of approved, pending, and declined requests.</p>
-            </div>
-          </div>
-          
-          <div style="overflow-x:auto;">
-            <table class="data-table" id="allApplicationsTable">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>ID</th>
-                  <th>Applicant</th>
-                  <th>Email</th>
-                  <th>Requested</th>
-                  <th>Approved Limit</th>
-                  <th>Status</th>
-                  <th>Notes</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody id="allApplicationsTableBody">
-                <tr><td colspan="9" style="text-align:center; padding:20px; color:var(--text-muted);">Loading historical records...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- SECTION 3: BORROWERS DIRECTORY (LIST OF USERS) -->
-      <!-- SECTION: ACCOUNTS & BORROWERS DIRECTORY -->
-      <div id="sectionAccounts" style="display:none;">
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:12px;">
-            <div>
-              <div style="display:flex; align-items:center; gap:8px;">
-                <h3 style="font-family:var(--font-heading); font-size:1.3rem; color:white; margin:0;">👥 Accounts & Borrowers Directory</h3>
-                <span id="accountsCountBadge" style="background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); font-size:0.75rem; font-weight:700; padding:2px 8px; border-radius:12px;">0 Accounts</span>
+          <!-- PENDING PAYMENT NOTICES INBOX -->
+          <div id="pendingPaymentNoticesCard" class="card" style="border-color:rgba(16,185,129,0.3); background:rgba(16,185,129,0.03); margin-bottom:0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span style="font-size:1.4rem;">💰</span>
+                <div>
+                  <h4 style="font-family:var(--font-heading); font-size:1.15rem; color:white; margin:0;">
+                    Pending Payment Verifications <span id="pendingPaymentsCountBadge" style="font-size:0.75rem; background:#10b981; color:white; padding:2px 8px; border-radius:10px; margin-left:4px;">0</span>
+                  </h4>
+                  <p style="color:var(--text-muted); font-size:0.8rem; margin:2px 0 0 0;">Payments reported by borrowers via Cash App or Venmo awaiting your credit approval.</p>
+                </div>
               </div>
-              <p style="color:var(--text-muted); font-size:0.85rem; margin:4px 0 0 0;">Unified master directory for client profiles, credential dispatch, ledger resets, and interest switches.</p>
+              <button class="action-btn-sm btn-edit" onclick="loadPaymentNoticesList()" style="padding:6px 12px; font-size:0.8rem;">🔄 Refresh</button>
             </div>
-            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-              <button class="btn-primary" onclick="openProvisionAccountModal()" style="padding:9px 16px; font-size:0.85rem; background:linear-gradient(135deg, #a855f7, #6366f1);">
-                ➕ Provision New Account
-              </button>
-              <button class="action-btn-sm btn-edit" onclick="loadAccountsDirectory()" style="padding:9px 14px; font-size:0.85rem;">
-                🔄 Refresh Directory
-              </button>
+
+            <div id="pendingPaymentNoticesContainer">
+              <div style="text-align:center; padding:18px; color:var(--text-muted); font-size:0.85rem;">No pending payment notices. All payments up to date! 🎉</div>
             </div>
           </div>
 
-          <div style="overflow-x:auto;">
-            <table class="data-table" id="accountsTable">
-              <thead>
-                <tr>
-                  <th>Borrower / Client</th>
-                  <th>Email Address</th>
-                  <th>Starting Principal</th>
-                  <th>Current Balance</th>
-                  <th>Status</th>
-                  <th>27.90% APR</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody id="accountsTableBody">
-                <tr><td colspan="7" style="text-align:center; padding:20px; color:var(--text-muted);">Loading accounts directory...</td></tr>
-              </tbody>
-            </table>
+          <!-- UNDERWRITING & APPLICATIONS INBOX -->
+          <div id="sectionApplications">
+            <div class="card" style="margin-bottom:20px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                <div>
+                  <h3 style="font-family:var(--font-heading); font-size:1.25rem; color:white; margin-bottom:4px; display:flex; align-items:center; gap:8px;">
+                    📥 Underwriting &amp; Applications Inbox <span id="kpiPendingHeaderBadge" style="font-size:0.75rem; background:rgba(239,68,68,0.2); color:#fca5a5; border:1px solid rgba(239,68,68,0.4); padding:3px 8px; border-radius:6px;">0 Pending</span>
+                  </h3>
+                  <p style="color:var(--text-muted); font-size:0.85rem; margin:0;">
+                    Review incoming credit line requests from apply.html. 1-click approve to initialize ledger accounts and dispatch welcome emails.
+                  </p>
+                </div>
+                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                  <button class="action-btn-sm btn-edit" onclick="loadApplicationsList(true)" style="padding:10px 16px; font-size:0.85rem;">
+                    🔄 Refresh Applications
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- KPI SUMMARY GRID -->
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; margin-bottom:20px;">
+              <div class="card" style="padding:16px; margin:0; border-color:rgba(239,68,68,0.3); background:rgba(239,68,68,0.04);">
+                <div style="font-size:0.7rem; text-transform:uppercase; color:#fca5a5; font-weight:700; letter-spacing:0.5px;">Pending Underwriting</div>
+                <div style="font-family:var(--font-heading); font-size:1.6rem; font-weight:800; color:#ef4444; margin:4px 0;" id="kpiPendingAppsCount">0</div>
+                <div style="font-size:0.7rem; color:var(--text-muted);">Awaiting decision</div>
+              </div>
+
+              <div class="card" style="padding:16px; margin:0; border-color:rgba(168,85,247,0.3); background:rgba(168,85,247,0.04);">
+                <div style="font-size:0.7rem; text-transform:uppercase; color:#d8b4fe; font-weight:700; letter-spacing:0.5px;">Requested Capital</div>
+                <div style="font-family:var(--font-heading); font-size:1.6rem; font-weight:800; color:#c084fc; margin:4px 0;" id="kpiPendingAppsVolume">$0.00</div>
+                <div style="font-size:0.7rem; color:var(--text-muted);">Total requested</div>
+              </div>
+
+              <div class="card" style="padding:16px; margin:0; border-color:rgba(16,185,129,0.3); background:rgba(16,185,129,0.04);">
+                <div style="font-size:0.7rem; text-transform:uppercase; color:#6ee7b7; font-weight:700; letter-spacing:0.5px;">Approved Accounts</div>
+                <div style="font-family:var(--font-heading); font-size:1.6rem; font-weight:800; color:#10b981; margin:4px 0;" id="kpiApprovedAppsCount">0</div>
+                <div style="font-size:0.7rem; color:var(--text-muted);">Activated accounts</div>
+              </div>
+
+              <div class="card" style="padding:16px; margin:0; border-color:rgba(59,130,246,0.3); background:rgba(59,130,246,0.04);">
+                <div style="font-size:0.7rem; text-transform:uppercase; color:#93c5fd; font-weight:700; letter-spacing:0.5px;">Approval Rate</div>
+                <div style="font-family:var(--font-heading); font-size:1.6rem; font-weight:800; color:#3b82f6; margin:4px 0;" id="kpiAppApprovalRate">100%</div>
+                <div style="font-size:0.7rem; color:var(--text-muted);">Conversion</div>
+              </div>
+            </div>
+
+            <!-- PENDING APPLICATIONS CARDS -->
+            <div class="card" style="margin-bottom:24px;">
+              <h4 style="font-family:var(--font-heading); font-size:1.15rem; color:white; margin-bottom:14px; display:flex; align-items:center; gap:8px;">
+                ⚡ Pending Action Required <span id="pendingActionCountBadge" style="font-size:0.75rem; background:#ef4444; color:white; padding:2px 6px; border-radius:10px;">0</span>
+              </h4>
+              <div id="pendingApplicationsContainer">
+                <div style="text-align:center; padding:24px; color:var(--text-muted);">Loading pending applications...</div>
+              </div>
+            </div>
+
+            <!-- ALL APPLICATIONS HISTORY TABLE -->
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+                <div>
+                  <h4 style="font-family:var(--font-heading); font-size:1.15rem; color:white; margin:0;">📑 All Applications &amp; Audit Trail</h4>
+                  <p style="color:var(--text-muted); font-size:0.8rem; margin:2px 0 0 0;">Comprehensive history of approved, pending, and declined requests.</p>
+                </div>
+              </div>
+              <div style="overflow-x:auto;">
+                <table class="data-table" id="allApplicationsTable">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>ID</th>
+                      <th>Applicant</th>
+                      <th>Email</th>
+                      <th>Requested</th>
+                      <th>Approved Limit</th>
+                      <th>Status</th>
+                      <th>Notes</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="allApplicationsTableBody">
+                    <tr><td colspan="9" style="text-align:center; padding:20px; color:var(--text-muted);">Loading historical records...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
+
         </div>
       </div>
 
-      <!-- SECTION 3: LEDGER & TRANSACTION EDITOR -->
+      <!-- SECTION 3: SPLIT-PANE ACCOUNTS & LEDGER WORKSPACE -->
       <div id="sectionLedger" style="display:none;">
+        <div class="workspace-grid">
 
-        <!-- PENDING PAYMENT NOTICES INBOX -->
-        <div id="pendingPaymentNoticesCard" class="card" style="margin-bottom:20px; border-color:rgba(16,185,129,0.3); background:rgba(16,185,129,0.03);">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
-            <div style="display:flex; align-items:center; gap:10px;">
-              <span style="font-size:1.4rem;">💰</span>
-              <div>
-                <h4 style="font-family:var(--font-heading); font-size:1.15rem; color:white; margin:0;">
-                  Pending Payment Verifications <span id="pendingPaymentsCountBadge" style="font-size:0.75rem; background:#10b981; color:white; padding:2px 8px; border-radius:10px; margin-left:4px;">0</span>
-                </h4>
-                <p style="color:var(--text-muted); font-size:0.8rem; margin:2px 0 0 0;">Payments reported by borrowers via Cash App or Venmo awaiting your credit approval.</p>
+          <!-- LEFT BORROWER RAIL -->
+          <aside class="workspace-rail">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+              <div style="display:flex; align-items:center; gap:6px;">
+                <h3 style="font-family:var(--font-heading); font-size:1rem; color:white; margin:0;">Borrowers</h3>
+                <span id="accountsCountBadge" style="background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); font-size:0.72rem; font-weight:700; padding:2px 7px; border-radius:10px;">0</span>
+              </div>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <button class="action-btn-sm btn-edit" onclick="loadAccountsDirectory()" title="Refresh Borrowers" style="padding:5px 8px;">🔄</button>
+                <button class="btn-primary" onclick="openProvisionAccountModal()" style="padding:6px 10px; font-size:0.75rem; background:linear-gradient(135deg, #a855f7, #6366f1);">+ New</button>
               </div>
             </div>
-            <button class="action-btn-sm btn-edit" onclick="loadPaymentNoticesList()" style="padding:6px 12px; font-size:0.8rem;">🔄 Refresh</button>
-          </div>
 
-          <div id="pendingPaymentNoticesContainer">
-            <div style="text-align:center; padding:18px; color:var(--text-muted); font-size:0.85rem;">No pending payment notices. All payments up to date! 🎉</div>
-          </div>
-        </div>
+            <input type="text" id="borrowerRailSearch" oninput="renderBorrowerRail()" placeholder="Search borrower or email..." style="width:100%; padding:9px 11px; background:#090d16; color:white; border:1px solid var(--border-color); border-radius:10px; font-size:0.82rem; box-sizing:border-box;">
 
-        <div class="card" style="margin-bottom:20px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
-            <div>
-              <h3 style="font-family:var(--font-heading); font-size:1.3rem; color:white; margin-bottom:4px;">📝 Ledger & Transaction Editor</h3>
-              <p style="color:var(--text-muted); font-size:0.85rem;">Select a borrower to inspect, edit, or delete ledger entries.</p>
+            <div id="borrowerRailList" class="borrower-rail-list">
+              <div style="text-align:center; padding:20px; color:var(--text-muted); font-size:0.82rem;">Loading borrowers...</div>
             </div>
-            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-              <select id="ledgerClientSelect" onchange="loadDetailedLedger()" style="padding:10px; background:#1e293b; color:white; border:1px solid var(--border-color); border-radius:10px; font-weight:600;"></select>
-              <div id="ledgerInterestStatusBox" style="display:flex; align-items:center; gap:8px;"></div>
-              <button class="btn-primary" onclick="confirmResetCurrentLedger()" style="padding:10px 14px; font-size:0.85rem; background:rgba(239,68,68,0.2); color:#fca5a5; border:1px solid rgba(239,68,68,0.4);" title="Reset ledger to starting principal">🔄 Reset Ledger</button>
-              <button class="btn-primary" onclick="toggleAddTxForm()" style="padding:10px 16px; font-size:0.85rem;">➕ Post New Tx</button>
-            </div>
-          </div>
 
-          <!-- QUICK ADD TX FORM (COLLAPSIBLE) -->
-          <div id="quickAddTxBox" style="display:none; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); border-radius:14px; padding:20px; margin-bottom:20px;">
-            <h4 style="color:white; margin-bottom:12px; font-size:1rem;">Post New Transaction</h4>
-            <form onsubmit="submitNewTransaction(event)">
-              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px;">
-                <div class="form-group">
-                  <label>Date</label>
-                  <input type="date" id="newTxDate">
+            <!-- Hidden select kept synced for backward compatibility -->
+            <select id="ledgerClientSelect" onchange="loadDetailedLedger()" style="display:none;"></select>
+          </aside>
+
+          <!-- RIGHT DETAIL WORKSPACE -->
+          <div class="workspace-detail">
+
+            <!-- BORROWER HEADER & 4-CARD KPI STRIP -->
+            <div class="card" style="margin:0;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+                <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+                  <div id="activeBorrowerAvatar" style="width:44px; height:44px; min-width:44px; border-radius:12px; background:linear-gradient(135deg, #a855f7, #6366f1); color:white; font-weight:800; font-size:1.1rem; display:flex; align-items:center; justify-content:center;">?</div>
+                  <div style="min-width:0;">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <h3 id="activeBorrowerName" style="font-family:var(--font-heading); font-size:1.3rem; color:white; margin:0;">Select a Borrower</h3>
+                      <span id="activeBorrowerStatusBadge"></span>
+                    </div>
+                    <div id="activeBorrowerEmail" style="color:var(--text-muted); font-size:0.82rem; margin-top:2px;">Choose a borrower from the left rail to inspect their ledger.</div>
+                  </div>
                 </div>
-                <div class="form-group">
-                  <label>Type</label>
-                  <select id="newTxType">
-                    <option value="Payment">Payment (- Balance)</option>
-                    <option value="Loan">Loan (+ Balance)</option>
-                    <option value="Bill / Expense">Bill / Expense (+ Balance)</option>
-                    <option value="Invoice / Charge">Invoice / Charge (+ Balance)</option>
-                    <option value="Interest">Interest (+ Balance)</option>
-                    <option value="Fee">Fee (+ Balance)</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label>Amount ($)</label>
-                  <input type="number" step="0.01" id="newTxAmount" placeholder="e.g. 250" required>
-                </div>
-                <div class="form-group">
-                  <label>Description</label>
-                  <input type="text" id="newTxDesc" placeholder="e.g. Cash App settlement" required>
+
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                  <div id="ledgerInterestStatusBox" style="display:flex; align-items:center;"></div>
+                  <button class="btn-primary" onclick="openQuickTxModal()" style="padding:9px 14px; font-size:0.82rem;">⚡ + Post Tx</button>
+                  <div class="more-menu-wrap">
+                    <button type="button" id="borrowerMoreBtn" onclick="toggleBorrowerMoreMenu(event)" class="action-btn-sm btn-edit" style="padding:9px 12px; font-size:0.82rem;">⋯ More</button>
+                    <div id="borrowerMoreMenu" class="more-menu-dropdown">
+                      <button type="button" class="more-menu-item" onclick="closeBorrowerMoreMenu(); quickSendActivePasswordReset()">🔑 Send Password Reset Link</button>
+                      <button type="button" class="more-menu-item" onclick="closeBorrowerMoreMenu(); openActiveDirectPasswordModal()">✏️ Set Password Directly</button>
+                      <button type="button" class="more-menu-item" onclick="closeBorrowerMoreMenu(); openEmailPreviewModal()">📧 Preview Email Templates</button>
+                      <div style="border-top:1px solid var(--border-color); margin:4px 0;"></div>
+                      <button type="button" class="more-menu-item danger" onclick="closeBorrowerMoreMenu(); confirmResetCurrentLedger()">🔄 Reset Ledger</button>
+                      <button type="button" class="more-menu-item danger" onclick="closeBorrowerMoreMenu(); confirmDeleteActiveBorrower()">🗑️ Delete Borrower</button>
+                    </div>
+                  </div>
                 </div>
               </div>
-              <button type="submit" class="btn-primary" style="width:100%; margin-top:12px;">Post to Ledger ➔</button>
-              <div id="addTxStatus" style="text-align:center; margin-top:10px; font-weight:600; display:none;"></div>
-            </form>
-          </div>
 
-          <!-- DETAILED LEDGER TABLE -->
-          <div style="overflow-x:auto;">
-            <table class="data-table" id="detailedLedgerTable">
-              <thead>
-                <tr>
-                  <th>Row</th>
-                  <th>Date</th>
-                  <th>Type</th>
-                  <th>Description</th>
-                  <th>Amount</th>
-                  <th>Running Balance</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody id="detailedLedgerBody">
-                <tr><td colspan="7" style="text-align:center; padding:20px; color:var(--text-muted);">Select a borrower to view ledger.</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-
-
-      <!-- SECTION 5: EMAIL SHOWCASE SUITE -->
-      <div id="sectionEmails" style="display:none;">
-        <div class="card">
-          <h3 style="font-family:var(--font-heading); font-size:1.25rem; margin-bottom:14px; color:white;">Official BDC Vault Email Suite</h3>
-          <p style="color:var(--text-muted); font-size:0.88rem; margin-bottom:18px;">
-            Live preview of automated communications dispatched to borrowers.
-          </p>
-
-          <div class="email-sub-tabs">
-            <button class="email-sub-btn active" onclick="switchEmailPreview('em_statement', this)">📄 Monthly Statement</button>
-            <button class="email-sub-btn" onclick="switchEmailPreview('em_receipt', this)">⚡ Transaction Receipt</button>
-            <button class="email-sub-btn" onclick="switchEmailPreview('em_invite', this)">🔑 Account Welcome</button>
-            <button class="email-sub-btn" onclick="switchEmailPreview('em_late', this)">⚠️ $40 Late Fee Notice</button>
-          </div>
-
-          <!-- EMAIL 1: MONTHLY STATEMENT -->
-          <div id="em_statement" class="email-box">
-            <div class="email-header-bar"><strong>Subject:</strong> BDC Vault | Your Account Statement is Ready</div>
-            <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 14px; background: #ffffff; color:#334155;">
-              <div style="text-align: center; margin-bottom: 16px;">
-                <div style="display: inline-block; background: linear-gradient(135deg, #a855f7, #6366f1); color: white; width: 40px; height: 40px; line-height: 40px; border-radius: 10px; font-size: 20px;">💎</div>
-                <h3 style="color: #0f172a; margin: 6px 0 2px 0;">BDC Vault</h3>
-                <p style="color: #a855f7; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; margin: 0; font-weight: bold;">Monthly Account Statement</p>
+              <!-- 4-CARD BORROWER SNAPSHOT KPI STRIP -->
+              <div class="kpi-strip">
+                <div class="kpi-mini-card">
+                  <div class="kpi-mini-label">Current Balance</div>
+                  <div class="kpi-mini-val" id="ledgerKpiBalance">$0.00</div>
+                </div>
+                <div class="kpi-mini-card">
+                  <div class="kpi-mini-label">Total Paid</div>
+                  <div class="kpi-mini-val" id="ledgerKpiPaid" style="color:#34d399;">$0.00</div>
+                </div>
+                <div class="kpi-mini-card">
+                  <div class="kpi-mini-label">Total Charged</div>
+                  <div class="kpi-mini-val" id="ledgerKpiCharged">$0.00</div>
+                </div>
+                <div class="kpi-mini-card">
+                  <div class="kpi-mini-label">Last Activity</div>
+                  <div class="kpi-mini-val" id="ledgerKpiLastDate" style="font-size:1.05rem; margin-top:7px;">—</div>
+                </div>
               </div>
-              <p style="font-size: 14px;">Hi <strong>Borrower</strong>,</p>
-              <p style="color: #64748b; font-size: 13px;">Your monthly statement has been generated and is ready for review.</p>
-              <div style="background: #f8fafc; padding: 18px; text-align: center; border-radius: 10px; margin: 16px 0; border: 1px solid #e2e8f0;">
-                <p style="margin: 0; color: #64748b; font-size: 11px; text-transform: uppercase; font-weight: bold;">Current Total Balance</p>
-                <h2 style="margin: 4px 0 0 0; color: #7c3aed; font-size: 28px;">$4,850.00</h2>
-              </div>
-              <p style="color: #94a3b8; font-size: 11px; text-align: center; border-top: 1px solid #f1f5f9; padding-top: 12px;">BDC Vault &bull; Official Client Statement &bull; Cash App: $BrianDivaCox &bull; Venmo: @BrianDivaCox</p>
             </div>
-          </div>
 
-          <!-- EMAIL 2: TRANSACTION RECEIPT -->
-          <div id="em_receipt" class="email-box" style="display:none;">
-            <div class="email-header-bar"><strong>Subject:</strong> BDC Vault | New Transaction Logged</div>
-            <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 14px; background: #ffffff; color:#334155;">
-              <div style="text-align: center; margin-bottom: 16px;">
-                <div style="display: inline-block; background: linear-gradient(135deg, #a855f7, #6366f1); color: white; width: 40px; height: 40px; line-height: 40px; border-radius: 10px; font-size: 20px;">💎</div>
-                <h3 style="color: #0f172a; margin: 6px 0 2px 0;">BDC Vault</h3>
-                <p style="color: #a855f7; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; margin: 0; font-weight: bold;">Transaction Notification</p>
+            <!-- FILTERABLE LEDGER TABLE CARD -->
+            <div class="card" style="margin:0;">
+              <div class="tx-toolbar">
+                <div class="tx-filter-pills">
+                  <button type="button" id="txFilter_all" class="tx-filter-pill active" onclick="setLedgerFilter('all')">All</button>
+                  <button type="button" id="txFilter_Payment" class="tx-filter-pill" onclick="setLedgerFilter('Payment')">Payments</button>
+                  <button type="button" id="txFilter_Charge" class="tx-filter-pill" onclick="setLedgerFilter('Charge')">Charges &amp; Bills</button>
+                  <button type="button" id="txFilter_Fee" class="tx-filter-pill" onclick="setLedgerFilter('Fee')">Fees &amp; Interest</button>
+                </div>
+                <input type="text" id="ledgerTxSearch" oninput="renderFilteredLedger()" placeholder="Filter description or date..." style="padding:8px 12px; background:#090d16; color:white; border:1px solid var(--border-color); border-radius:10px; font-size:0.82rem; min-width:200px; max-width:100%;">
               </div>
-              <p style="font-size: 14px;">Hi <strong>Borrower</strong>,</p>
-              <p style="color: #64748b; font-size: 13px;">A new transaction has just been posted to your ledger.</p>
-              <div style="background: #f8fafc; padding: 18px; text-align: center; border-radius: 10px; margin: 16px 0; border: 1px solid #e2e8f0;">
-                <p style="margin: 0; color: #64748b; font-size: 11px; text-transform: uppercase; font-weight: bold;">Updated Balance</p>
-                <h2 style="margin: 4px 0 0 0; color: #7c3aed; font-size: 28px;">$4,850.00</h2>
+
+              <div style="overflow-x:auto;">
+                <table class="data-table" id="detailedLedgerTable">
+                  <thead>
+                    <tr>
+                      <th>Row</th>
+                      <th>Date</th>
+                      <th>Type</th>
+                      <th>Description</th>
+                      <th style="text-align:right;">Amount</th>
+                      <th style="text-align:right;">Running Bal.</th>
+                      <th style="text-align:right;">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="detailedLedgerBody">
+                    <tr><td colspan="7" style="text-align:center; padding:20px; color:var(--text-muted);">Select a borrower to view ledger.</td></tr>
+                  </tbody>
+                </table>
               </div>
-              <p style="color: #94a3b8; font-size: 11px; text-align: center; border-top: 1px solid #f1f5f9; padding-top: 12px;">BDC Vault &bull; Official Client Statement &bull; Cash App: $BrianDivaCox &bull; Venmo: @BrianDivaCox</p>
             </div>
-          </div>
 
-          <!-- EMAIL 3: WELCOME & ACTIVATION -->
-          <div id="em_invite" class="email-box" style="display:none;">
-            <div class="email-header-bar"><strong>Subject:</strong> BDC Vault | Welcome! Activate Your Account & Set Password</div>
-            <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 14px; background: #ffffff; color:#334155;">
-              <div style="text-align: center; margin-bottom: 16px;">
-                <div style="display: inline-block; background: linear-gradient(135deg, #a855f7, #6366f1); color: white; width: 40px; height: 40px; line-height: 40px; border-radius: 10px; font-size: 20px;">💎</div>
-                <h3 style="color: #0f172a; margin: 6px 0 2px 0;">BDC Vault</h3>
-                <p style="color: #a855f7; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; margin: 0; font-weight: bold;">Account Activation & Password Setup</p>
-              </div>
-              <p style="font-size: 14px;">Hi <strong>Borrower</strong>,</p>
-              <p style="color: #64748b; font-size: 13px;">Welcome to BDC Vault! Your account has been registered.</p>
-              <div style="text-align: center; margin: 20px 0;">
-                <span style="background: linear-gradient(135deg, #a855f7, #7c3aed); color: white; padding: 12px 24px; border-radius: 10px; font-weight: bold; font-size: 14px; display: inline-block;">
-                  🔑 Set Password & Activate Account
-                </span>
-              </div>
-              <p style="color: #94a3b8; font-size: 11px; text-align: center; border-top: 1px solid #f1f5f9; padding-top: 12px;">BDC Vault &bull; Private Capital & Lending</p>
-            </div>
           </div>
-
-          <!-- EMAIL 4: LATE FEE -->
-          <div id="em_late" class="email-box" style="display:none;">
-            <div class="email-header-bar"><strong>Subject:</strong> BDC Vault | ⚠️ Late Fee Applied to Your Account</div>
-            <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 20px; border: 1px solid #fee2e2; border-radius: 14px; background: #ffffff; color:#334155;">
-              <div style="text-align: center; margin-bottom: 16px;">
-                <div style="display: inline-block; background: #ef4444; color: white; width: 40px; height: 40px; line-height: 40px; border-radius: 10px; font-size: 20px;">⚠️</div>
-                <h3 style="color: #991b1b; margin: 6px 0 2px 0;">BDC Vault</h3>
-                <p style="color: #ef4444; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; margin: 0; font-weight: bold;">Late Fee Notice</p>
-              </div>
-              <p style="font-size: 14px;">Hi <strong>Borrower</strong>,</p>
-              <p style="color: #64748b; font-size: 13px;">A qualifying payment was not recorded prior to the 11th monthly deadline.</p>
-              <div style="background: #fef2f2; padding: 16px; text-align: center; border-radius: 10px; margin: 16px 0; border: 1px solid #fecaca;">
-                <h2 style="margin: 0; color: #b91c1c; font-size: 26px;">$40.00 Late Fee</h2>
-              </div>
-              <p style="color: #94a3b8; font-size: 11px; text-align: center; border-top: 1px solid #fee2e2; padding-top: 12px;">BDC Vault &bull; Official Client Statement &bull; Cash App: $BrianDivaCox &bull; Venmo: @BrianDivaCox</p>
-            </div>
-          </div>
-
         </div>
       </div>
 
@@ -1403,8 +1579,184 @@
       </div>
     </div>
 
+    <!-- QUICK POST TRANSACTION MODAL -->
+    <div id="quickTxModal" class="modal-overlay" style="display:none;">
+      <div class="modal-box" style="max-width:540px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:14px;">
+          <div>
+            <h3 style="font-family:var(--font-heading); color:white; margin:0 0 4px 0;">⚡ Quick Post Transaction</h3>
+            <div style="color:var(--text-muted); font-size:0.82rem;">
+              Current Balance: <strong id="quickTxCurrentBal" style="color:white;">$0.00</strong>
+            </div>
+          </div>
+          <button type="button" onclick="closeQuickTxModal()" style="background:transparent; border:none; color:var(--text-muted); font-size:1.4rem; cursor:pointer;">&times;</button>
+        </div>
+
+        <form onsubmit="submitQuickTx(event)">
+          <div class="form-group" style="margin-bottom:12px;">
+            <label>Borrower</label>
+            <select id="quickTxClient" onchange="onQuickTxBorrowerChange()" required></select>
+          </div>
+
+          <div class="form-group" style="margin-bottom:12px;">
+            <label>Transaction Type</label>
+            <div class="type-pill-grid">
+              <button type="button" id="qtype_Payment" class="type-pill-btn active-pay" onclick="selectQuickTxType('Payment')">💵 Payment (-)</button>
+              <button type="button" id="qtype_Bill_Expense" class="type-pill-btn" onclick="selectQuickTxType('Bill / Expense')">📄 Bill (+)</button>
+              <button type="button" id="qtype_Loan" class="type-pill-btn" onclick="selectQuickTxType('Loan')">🏦 Loan (+)</button>
+              <button type="button" id="qtype_Fee" class="type-pill-btn" onclick="selectQuickTxType('Fee')">⚠️ Fee (+)</button>
+              <button type="button" id="qtype_Invoice_Charge" class="type-pill-btn" onclick="selectQuickTxType('Invoice / Charge')">🧾 Invoice (+)</button>
+              <button type="button" id="qtype_Interest" class="type-pill-btn" onclick="selectQuickTxType('Interest')">📈 Interest (+)</button>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:12px;">
+            <label>1-Click Presets</label>
+            <div class="preset-chips-row">
+              <button type="button" class="preset-chip" onclick="applyQuickTxPreset('Payment', '', 'Cash App payment ($BrianDivaCox)')">💵 Cash App Payment</button>
+              <button type="button" class="preset-chip" onclick="applyQuickTxPreset('Payment', '', 'Venmo payment (@BrianDivaCox)')">💸 Venmo Payment</button>
+              <button type="button" class="preset-chip" style="border-color:rgba(16,185,129,0.4); color:#34d399;" onclick="applyQuickTxPayFull()">✅ Pay Full Balance</button>
+              <button type="button" class="preset-chip" style="border-color:rgba(239,68,68,0.4); color:#fca5a5;" onclick="applyQuickTxPreset('Fee', '40.00', 'Monthly $40 Late Fee')">⚠️ $40 Late Fee</button>
+              <button type="button" class="preset-chip" style="border-color:rgba(168,85,247,0.4); color:#d8b4fe;" onclick="applyQuickTxPreset('Bill / Expense', '', 'Monthly Phone & Cable')">📄 Monthly Bill</button>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+            <div class="form-group">
+              <label>Amount ($)</label>
+              <input type="number" step="0.01" min="0.01" id="quickTxAmount" placeholder="0.00" oninput="updateQuickTxPreview()" required style="font-weight:700; font-size:1.05rem;">
+            </div>
+            <div class="form-group">
+              <label>Date</label>
+              <input type="date" id="quickTxDate" required>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:14px;">
+            <label>Description</label>
+            <input type="text" id="quickTxDesc" placeholder="e.g. Cash App payment ($BrianDivaCox)" required>
+          </div>
+
+          <!-- LIVE BALANCE IMPACT PREVIEW -->
+          <div style="background:rgba(15,23,42,0.85); border:1px solid var(--border-color); border-radius:12px; padding:12px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:0.84rem;">
+            <span style="color:var(--text-muted); font-weight:600;">Live Balance Preview:</span>
+            <div style="display:flex; align-items:center; gap:8px; font-family:var(--font-heading); font-weight:800; font-variant-numeric:tabular-nums;">
+              <span id="quickTxPrevOld" style="color:white;">$0.00</span>
+              <span id="quickTxPrevDelta" style="color:#34d399;">− $0.00</span>
+              <span style="color:var(--text-muted);">→</span>
+              <span id="quickTxPrevNew" style="color:#c084fc; font-size:0.98rem;">$0.00</span>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <label style="display:flex; align-items:center; gap:8px; font-size:0.82rem; color:var(--text-muted); cursor:pointer; margin:0;">
+              <input type="checkbox" id="quickTxKeepOpen" style="width:auto; accent-color:#a855f7;">
+              Keep open for next entry
+            </label>
+            <div style="display:flex; gap:8px;">
+              <button type="button" onclick="closeQuickTxModal()" style="background:rgba(255,255,255,0.08); color:white; border:1px solid var(--border-color); padding:10px 16px; border-radius:12px; font-weight:600; cursor:pointer;">Cancel</button>
+              <button type="submit" id="btnQuickTxSubmit" class="btn-primary" style="padding:10px 18px;">Post to Ledger ➔</button>
+            </div>
+          </div>
+          <div id="quickTxStatus" style="text-align:center; margin-top:10px; font-weight:600; display:none;"></div>
+        </form>
+      </div>
+    </div>
+
+    <!-- EMAIL TEMPLATES PREVIEW MODAL -->
+    <div id="emailPreviewModal" class="modal-overlay" style="display:none;">
+      <div class="modal-box" style="max-width:660px; width:95%; max-height:90vh; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="font-family:var(--font-heading); color:white; margin:0;">📧 Official BDC Vault Email Suite</h3>
+          <button type="button" onclick="closeEmailPreviewModal()" style="background:transparent; border:none; color:var(--text-muted); font-size:1.4rem; cursor:pointer;">&times;</button>
+        </div>
+        <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:16px;">
+          Live preview of automated communications dispatched to borrowers.
+        </p>
+
+        <div class="email-sub-tabs">
+          <button class="email-sub-btn active" onclick="switchEmailPreview('em_statement', this)">📄 Monthly Statement</button>
+          <button class="email-sub-btn" onclick="switchEmailPreview('em_receipt', this)">⚡ Transaction Receipt</button>
+          <button class="email-sub-btn" onclick="switchEmailPreview('em_invite', this)">🔑 Account Welcome</button>
+          <button class="email-sub-btn" onclick="switchEmailPreview('em_late', this)">⚠️ $40 Late Fee Notice</button>
+        </div>
+
+        <div id="em_statement" class="email-box">
+          <div class="email-header-bar"><strong>Subject:</strong> BDC Vault | Your Account Statement is Ready</div>
+          <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 14px; background: #ffffff; color:#334155;">
+            <div style="text-align: center; margin-bottom: 16px;">
+              <div style="display: inline-block; background: linear-gradient(135deg, #a855f7, #6366f1); color: white; width: 40px; height: 40px; line-height: 40px; border-radius: 10px; font-size: 20px;">💎</div>
+              <h3 style="color: #0f172a; margin: 6px 0 2px 0;">BDC Vault</h3>
+              <p style="color: #a855f7; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; margin: 0; font-weight: bold;">Monthly Account Statement</p>
+            </div>
+            <p style="font-size: 14px;">Hi <strong>Borrower</strong>,</p>
+            <p style="color: #64748b; font-size: 13px;">Your monthly statement has been generated and is ready for review.</p>
+            <div style="background: #f8fafc; padding: 18px; text-align: center; border-radius: 10px; margin: 16px 0; border: 1px solid #e2e8f0;">
+              <p style="margin: 0; color: #64748b; font-size: 11px; text-transform: uppercase; font-weight: bold;">Current Total Balance</p>
+              <h2 style="margin: 4px 0 0 0; color: #7c3aed; font-size: 28px;">$4,850.00</h2>
+            </div>
+            <p style="color: #94a3b8; font-size: 11px; text-align: center; border-top: 1px solid #f1f5f9; padding-top: 12px;">BDC Vault &bull; Official Client Statement &bull; Cash App: $BrianDivaCox &bull; Venmo: @BrianDivaCox</p>
+          </div>
+        </div>
+
+        <div id="em_receipt" class="email-box" style="display:none;">
+          <div class="email-header-bar"><strong>Subject:</strong> BDC Vault | New Transaction Logged</div>
+          <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 14px; background: #ffffff; color:#334155;">
+            <div style="text-align: center; margin-bottom: 16px;">
+              <div style="display: inline-block; background: linear-gradient(135deg, #a855f7, #6366f1); color: white; width: 40px; height: 40px; line-height: 40px; border-radius: 10px; font-size: 20px;">💎</div>
+              <h3 style="color: #0f172a; margin: 6px 0 2px 0;">BDC Vault</h3>
+              <p style="color: #a855f7; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; margin: 0; font-weight: bold;">Transaction Notification</p>
+            </div>
+            <p style="font-size: 14px;">Hi <strong>Borrower</strong>,</p>
+            <p style="color: #64748b; font-size: 13px;">A new transaction has just been posted to your ledger.</p>
+            <div style="background: #f8fafc; padding: 18px; text-align: center; border-radius: 10px; margin: 16px 0; border: 1px solid #e2e8f0;">
+              <p style="margin: 0; color: #64748b; font-size: 11px; text-transform: uppercase; font-weight: bold;">Updated Balance</p>
+              <h2 style="margin: 4px 0 0 0; color: #7c3aed; font-size: 28px;">$4,850.00</h2>
+            </div>
+            <p style="color: #94a3b8; font-size: 11px; text-align: center; border-top: 1px solid #f1f5f9; padding-top: 12px;">BDC Vault &bull; Official Client Statement &bull; Cash App: $BrianDivaCox &bull; Venmo: @BrianDivaCox</p>
+          </div>
+        </div>
+
+        <div id="em_invite" class="email-box" style="display:none;">
+          <div class="email-header-bar"><strong>Subject:</strong> BDC Vault | Welcome! Activate Your Account &amp; Set Password</div>
+          <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 14px; background: #ffffff; color:#334155;">
+            <div style="text-align: center; margin-bottom: 16px;">
+              <div style="display: inline-block; background: linear-gradient(135deg, #a855f7, #6366f1); color: white; width: 40px; height: 40px; line-height: 40px; border-radius: 10px; font-size: 20px;">💎</div>
+              <h3 style="color: #0f172a; margin: 6px 0 2px 0;">BDC Vault</h3>
+              <p style="color: #a855f7; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; margin: 0; font-weight: bold;">Account Activation &amp; Password Setup</p>
+            </div>
+            <p style="font-size: 14px;">Hi <strong>Borrower</strong>,</p>
+            <p style="color: #64748b; font-size: 13px;">Welcome to BDC Vault! Your account has been registered.</p>
+            <div style="text-align: center; margin: 20px 0;">
+              <span style="background: linear-gradient(135deg, #a855f7, #7c3aed); color: white; padding: 12px 24px; border-radius: 10px; font-weight: bold; font-size: 14px; display: inline-block;">
+                🔑 Set Password &amp; Activate Account
+              </span>
+            </div>
+            <p style="color: #94a3b8; font-size: 11px; text-align: center; border-top: 1px solid #f1f5f9; padding-top: 12px;">BDC Vault &bull; Private Capital &amp; Lending</p>
+          </div>
+        </div>
+
+        <div id="em_late" class="email-box" style="display:none;">
+          <div class="email-header-bar"><strong>Subject:</strong> BDC Vault | ⚠️ Late Fee Applied to Your Account</div>
+          <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 20px; border: 1px solid #fee2e2; border-radius: 14px; background: #ffffff; color:#334155;">
+            <div style="text-align: center; margin-bottom: 16px;">
+              <div style="display: inline-block; background: #ef4444; color: white; width: 40px; height: 40px; line-height: 40px; border-radius: 10px; font-size: 20px;">⚠️</div>
+              <h3 style="color: #991b1b; margin: 6px 0 2px 0;">BDC Vault</h3>
+              <p style="color: #ef4444; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; margin: 0; font-weight: bold;">Late Fee Notice</p>
+            </div>
+            <p style="font-size: 14px;">Hi <strong>Borrower</strong>,</p>
+            <p style="color: #64748b; font-size: 13px;">A qualifying payment was not recorded prior to the 11th monthly deadline.</p>
+            <div style="background: #fef2f2; padding: 16px; text-align: center; border-radius: 10px; margin: 16px 0; border: 1px solid #fecaca;">
+              <h2 style="margin: 0; color: #b91c1c; font-size: 26px;">$40.00 Late Fee</h2>
+            </div>
+            <p style="color: #94a3b8; font-size: 11px; text-align: center; border-top: 1px solid #fee2e2; padding-top: 12px;">BDC Vault &bull; Official Client Statement &bull; Cash App: $BrianDivaCox &bull; Venmo: @BrianDivaCox</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <footer>
-      BDC Vault <span class="bdc-version-tag" style="color:#c084fc; font-weight:700; cursor:pointer;">v4.18.0</span> &bull; Executive Command Center
+      BDC Vault <span class="bdc-version-tag" style="color:#c084fc; font-weight:700; cursor:pointer;">v4.19.0</span> &bull; Executive Command Center
     </footer>
 
   </div>
@@ -1415,45 +1767,59 @@
     let cachedBorrowers = [];
     let cachedApplications = [];
     let cachedPaymentNotices = [];
+    let cachedLedgerTxs = [];
+    let activeBorrowerName = '';
+    let activeLedgerFilter = 'all';
+    let quickTxSelectedType = 'Payment';
 
     function switchAdminSection(section, btn) {
       document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
 
+      const normSection = (section === 'applications') ? 'inbox' : ((section === 'accounts' || section === 'borrowers') ? 'ledger' : section);
+
       const secOverview = document.getElementById('sectionOverview');
-      const secApplications = document.getElementById('sectionApplications');
-      const secAccounts = document.getElementById('sectionAccounts');
+      const secInbox = document.getElementById('sectionInbox');
       const secLedger = document.getElementById('sectionLedger');
-      const secEmails = document.getElementById('sectionEmails');
       const secMyLoans = document.getElementById('sectionMyLoans');
       const secRecurring = document.getElementById('sectionRecurring');
 
-      if (secOverview) secOverview.style.display = (section === 'overview') ? 'block' : 'none';
-      if (secApplications) secApplications.style.display = (section === 'applications') ? 'block' : 'none';
-      if (secAccounts) secAccounts.style.display = (section === 'accounts' || section === 'borrowers') ? 'block' : 'none';
-      if (secLedger) secLedger.style.display = (section === 'ledger') ? 'block' : 'none';
-      if (secEmails) secEmails.style.display = (section === 'emails') ? 'block' : 'none';
-      if (secMyLoans) secMyLoans.style.display = (section === 'myloans') ? 'block' : 'none';
-      if (secRecurring) secRecurring.style.display = (section === 'recurring') ? 'block' : 'none';
+      if (secOverview) secOverview.style.display = (normSection === 'overview') ? 'block' : 'none';
+      if (secInbox) secInbox.style.display = (normSection === 'inbox') ? 'block' : 'none';
+      if (secLedger) secLedger.style.display = (normSection === 'ledger') ? 'block' : 'none';
+      if (secMyLoans) secMyLoans.style.display = (normSection === 'myloans') ? 'block' : 'none';
+      if (secRecurring) secRecurring.style.display = (normSection === 'recurring') ? 'block' : 'none';
 
-      if (section === 'applications') loadApplicationsList();
-      if (section === 'accounts' || section === 'borrowers') loadAccountsDirectory();
-      if (section === 'ledger') {
+      if (normSection === 'inbox') {
         loadPaymentNoticesList();
-        loadDetailedLedger();
+        loadApplicationsList();
       }
-      if (section === 'myloans') loadMyLoansSection();
-      if (section === 'recurring') loadRecurringInvoices();
+      if (normSection === 'ledger') {
+        loadAccountsDirectory();
+      }
+      if (normSection === 'myloans') loadMyLoansSection();
+      if (normSection === 'recurring') loadRecurringInvoices();
     }
 
-    function switchToApplicationsTab() {
-      const tabBtn = document.getElementById('tabBtnApplications');
-      switchAdminSection('applications', tabBtn);
+    function switchToInboxTab() {
+      const tabBtn = document.getElementById('tabBtnInbox');
+      switchAdminSection('inbox', tabBtn);
     }
-
+    function switchToApplicationsTab() { switchToInboxTab(); }
     function switchToLedgerTab() {
       const tabBtn = document.getElementById('tabBtnLedger');
       switchAdminSection('ledger', tabBtn);
+    }
+
+    function updateUnifiedInboxBadge() {
+      const pendingPay = (cachedPaymentNotices || []).filter(n => n.status === 'PENDING').length;
+      const pendingApps = (cachedApplications || []).filter(a => String(a.status || '').toUpperCase() === 'PENDING').length;
+      const total = pendingPay + pendingApps;
+      const badge = document.getElementById('inboxTabBadge');
+      if (badge) {
+        badge.innerText = total;
+        badge.style.display = total > 0 ? 'inline-block' : 'none';
+      }
     }
 
     // ==========================================
@@ -1476,10 +1842,7 @@
       const alertBanner = document.getElementById('overviewPaymentNoticeAlert');
 
       if (badge) badge.innerText = pending.length;
-      if (tabBadge) {
-        tabBadge.innerText = pending.length;
-        tabBadge.style.display = pending.length > 0 ? 'inline-block' : 'none';
-      }
+      updateUnifiedInboxBadge();
       if (alertBanner) {
         alertBanner.style.display = pending.length > 0 ? 'flex' : 'none';
         const txt = document.getElementById('overviewPaymentAlertText');
@@ -1634,16 +1997,9 @@
       
       if (headerBadge) headerBadge.innerText = `${pendingCount} Pending`;
       if (countBadge) countBadge.innerText = pendingCount;
+      updateUnifiedInboxBadge();
 
-      // Update Navigation Tab Badge & Overview Alert
-      if (tabBadge) {
-        if (pendingCount > 0) {
-          tabBadge.style.display = 'inline-block';
-          tabBadge.innerText = pendingCount;
-        } else {
-          tabBadge.style.display = 'none';
-        }
-      }
+      // Update Overview Alert
 
       if (overviewAlert) {
         if (pendingCount > 0) {
@@ -2479,53 +2835,137 @@
       `;
     }
 
-    // --- 1. ACCOUNTS & BORROWERS DIRECTORY ---
+    // --- 1. ACCOUNTS & BORROWERS RAIL (SPLIT-PANE WORKSPACE) ---
     async function loadAccountsDirectory() {
-      const tbody = document.getElementById('accountsTableBody');
+      const railList = document.getElementById('borrowerRailList');
       const countBadge = document.getElementById('accountsCountBadge');
-      if (!tbody) return;
-      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px; color:var(--text-muted);">Fetching accounts directory from master ledger...</td></tr>';
-      
+      if (railList) {
+        railList.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:0.82rem;">Fetching borrowers...</div>';
+      }
+
       try {
         const borrowers = await fetchBankApi('borrowers') || [];
         cachedBorrowers = borrowers;
-        
+
         if (countBadge) {
-          countBadge.innerText = `${borrowers.length} Account${borrowers.length === 1 ? '' : 's'}`;
+          countBadge.innerText = borrowers.length;
         }
-        
+
+        // Keep hidden ledgerClientSelect synced
+        const select = document.getElementById('ledgerClientSelect');
+        if (select) {
+          select.innerHTML = '';
+          borrowers.forEach(b => {
+            const opt = document.createElement('option');
+            opt.value = b.name;
+            opt.innerText = b.name;
+            select.appendChild(opt);
+          });
+        }
+
         if (borrowers.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px; color:var(--text-muted);">No accounts found.</td></tr>';
+          if (railList) {
+            railList.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:0.82rem;">No accounts found.</div>';
+          }
+          activeBorrowerName = '';
+          updateActiveBorrowerHeader();
           return;
         }
 
-        let html = '';
-        borrowers.forEach(b => {
-          const emailDisplay = b.email ? `<span style="color:#cbd5e1;">${escapeHtml(b.email)}</span>` : `<span style="color:#fb7185; font-style:italic;">No Email Listed</span>`;
-          html += `
-            <tr>
-              <td><strong style="color:white; font-size:0.95rem;">${escapeHtml(b.name)}</strong></td>
-              <td>${emailDisplay}</td>
-              <td style="color:#94a3b8;">${formatMoney(b.principal)}</td>
-              <td style="font-family:var(--font-heading); font-weight:700; color:#fb7185;">${formatMoney(b.balance)}</td>
-              <td>${getStatusBadge(b.status)}</td>
-              <td>${renderInterestToggle(b.name, b.interestEnabled)}</td>
-              <td>
-                <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                  <button class="action-btn-sm btn-edit" onclick="openBorrowerLedger('${escapeHtml(b.name)}')">📝 Ledger</button>
-                  <button class="action-btn-sm btn-edit" onclick="quickSendPasswordReset('${escapeHtml(b.email || '')}', '${escapeHtml(b.name)}')" title="Send 48h Password Reset Link" style="background:rgba(56,189,248,0.15); color:#7dd3fc; border-color:rgba(56,189,248,0.3);">🔑 Link</button>
-                  <button class="action-btn-sm btn-edit" onclick="openDirectPasswordModal('${escapeHtml(b.email || '')}', '${escapeHtml(b.name)}')" title="Set Password Directly">✏️ Set Pw</button>
-                  <button class="action-btn-sm btn-edit" onclick="confirmResetBorrowerLedger('${escapeHtml(b.name)}', ${b.principal || 0})" title="Reset Ledger to Starting Principal" style="background:rgba(239,68,68,0.15); color:#fca5a5; border-color:rgba(239,68,68,0.3);">🔄 Reset</button>
-                  <button class="action-btn-sm btn-del" onclick="confirmDeleteBorrower('${escapeHtml(b.name)}', ${b.balance || 0})" title="Delete Borrower Account">🗑️</button>
-                </div>
-              </td>
-            </tr>
-          `;
-        });
-        tbody.innerHTML = html;
+        // Preserve active borrower if still present, else default to first
+        if (!activeBorrowerName || !borrowers.some(b => b.name === activeBorrowerName)) {
+          activeBorrowerName = borrowers[0].name;
+        }
+        if (select) select.value = activeBorrowerName;
+
+        renderBorrowerRail();
+        updateActiveBorrowerHeader();
+        loadDetailedLedger();
       } catch(e) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#fb7185; padding:20px;">Failed to load accounts.</td></tr>';
+        if (railList) {
+          railList.innerHTML = '<div style="text-align:center; color:#fb7185; padding:20px; font-size:0.82rem;">Failed to load borrowers.</div>';
+        }
       }
+    }
+
+    function renderBorrowerRail() {
+      const railList = document.getElementById('borrowerRailList');
+      if (!railList) return;
+
+      const searchEl = document.getElementById('borrowerRailSearch');
+      const q = (searchEl ? searchEl.value : '').toLowerCase().trim();
+
+      const filtered = (cachedBorrowers || []).filter(b =>
+        String(b.name || '').toLowerCase().includes(q) ||
+        String(b.email || '').toLowerCase().includes(q)
+      );
+
+      if (filtered.length === 0) {
+        railList.innerHTML = '<div style="text-align:center; padding:18px; color:var(--text-muted); font-size:0.8rem;">No matching borrowers.</div>';
+        return;
+      }
+
+      railList.innerHTML = filtered.map(b => {
+        const isActive = b.name === activeBorrowerName;
+        const bal = Number(b.balance) || 0;
+        const balText = bal <= 0 ? 'Paid Off' : formatMoney(bal);
+        const balColor = bal <= 0 ? '#34d399' : '#f8fafc';
+        const initial = String(b.name || '?').trim().charAt(0).toUpperCase();
+        const aprText = (b.interestEnabled !== false) ? '27.9% APR' : '0% APR';
+        const safeNameAttr = escapeHtml(b.name).replace(/'/g, '&#39;');
+        return `
+          <button type="button" class="borrower-rail-item ${isActive ? 'active' : ''}" onclick="selectBorrowerFromRail('${safeNameAttr}')">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+              <div class="rail-avatar">${escapeHtml(initial)}</div>
+              <div style="min-width:0;">
+                <div style="font-weight:700; font-size:0.86rem; color:white; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(b.name)}</div>
+                <div style="font-size:0.72rem; color:var(--text-muted);">${aprText}</div>
+              </div>
+            </div>
+            <div style="font-family:var(--font-heading); font-weight:700; font-size:0.84rem; color:${balColor}; white-space:nowrap; font-variant-numeric:tabular-nums;">${balText}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectBorrowerFromRail(name) {
+      activeBorrowerName = name;
+      const select = document.getElementById('ledgerClientSelect');
+      if (select) {
+        if (!Array.from(select.options).some(o => o.value === name)) {
+          const opt = document.createElement('option');
+          opt.value = name;
+          opt.innerText = name;
+          select.appendChild(opt);
+        }
+        select.value = name;
+      }
+      renderBorrowerRail();
+      updateActiveBorrowerHeader();
+      loadDetailedLedger();
+    }
+
+    function updateActiveBorrowerHeader() {
+      const b = (cachedBorrowers || []).find(x => x.name === activeBorrowerName);
+      const avatarEl = document.getElementById('activeBorrowerAvatar');
+      const nameEl = document.getElementById('activeBorrowerName');
+      const emailEl = document.getElementById('activeBorrowerEmail');
+      const statusEl = document.getElementById('activeBorrowerStatusBadge');
+
+      if (!b) {
+        if (avatarEl) avatarEl.innerText = '?';
+        if (nameEl) nameEl.innerText = 'Select a Borrower';
+        if (emailEl) emailEl.innerText = 'Choose a borrower from the left rail to inspect their ledger.';
+        if (statusEl) statusEl.innerHTML = '';
+        updateLedgerInterestBadge(null, false);
+        return;
+      }
+
+      if (avatarEl) avatarEl.innerText = String(b.name || '?').trim().charAt(0).toUpperCase();
+      if (nameEl) nameEl.innerText = b.name;
+      if (emailEl) emailEl.innerText = b.email || 'No email listed';
+      if (statusEl) statusEl.innerHTML = getStatusBadge(b.status);
+      updateLedgerInterestBadge(b.name, b.interestEnabled);
     }
 
     // Modal controls for Provisioning New Account
@@ -2697,33 +3137,75 @@
     }
 
     function openBorrowerLedger(name) {
-      const select = document.getElementById('ledgerClientSelect');
-      if (select) {
-        if (!Array.from(select.options).some(o => o.value === name)) {
-          const opt = document.createElement('option');
-          opt.value = name;
-          opt.innerText = name;
-          select.appendChild(opt);
-        }
-        select.value = name;
-      }
+      activeBorrowerName = name;
       const tabBtn = document.getElementById('tabBtnLedger');
       switchAdminSection('ledger', tabBtn);
-      loadDetailedLedger();
+      selectBorrowerFromRail(name);
+    }
+
+    function formatLedgerDate(dateStr) {
+      const s = String(dateStr || '').trim();
+      if (!s) return '—';
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return s;
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const mon = months[parseInt(m[2], 10) - 1] || m[2];
+      return `${mon} ${parseInt(m[3], 10)}, ${m[1]}`;
+    }
+
+    function getTxBadgeHtml(type) {
+      const t = String(type || '');
+      let cls = 'tx-badge-chg';
+      if (t === 'Payment') cls = 'tx-badge-pay';
+      else if (t === 'Fee') cls = 'tx-badge-fee';
+      else if (t === 'Interest') cls = 'tx-badge-int';
+      return `<span class="tx-type-badge ${cls}">${escapeHtml(t)}</span>`;
+    }
+
+    function setLedgerFilter(filter) {
+      activeLedgerFilter = filter;
+      ['all', 'Payment', 'Charge', 'Fee'].forEach(key => {
+        const btn = document.getElementById('txFilter_' + key);
+        if (btn) btn.classList.toggle('active', key === filter);
+      });
+      renderFilteredLedger();
+    }
+
+    function updateLedgerKpis(txs, borrowerObj) {
+      const balEl = document.getElementById('ledgerKpiBalance');
+      const paidEl = document.getElementById('ledgerKpiPaid');
+      const chargedEl = document.getElementById('ledgerKpiCharged');
+      const lastEl = document.getElementById('ledgerKpiLastDate');
+
+      const totalPaid = (txs || []).filter(t => t.type === 'Payment').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const totalCharged = (txs || []).filter(t => t.type !== 'Payment').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const currentBal = (txs && txs.length > 0)
+        ? (Number(txs[txs.length - 1].balance) || 0)
+        : (borrowerObj ? (Number(borrowerObj.balance) || 0) : 0);
+      const lastDate = (txs && txs.length > 0) ? formatLedgerDate(txs[txs.length - 1].date) : '—';
+
+      if (balEl) balEl.innerText = formatMoney(currentBal);
+      if (paidEl) paidEl.innerText = formatMoney(totalPaid);
+      if (chargedEl) chargedEl.innerText = formatMoney(totalCharged);
+      if (lastEl) lastEl.innerText = lastDate;
     }
 
     // --- 2. DETAILED LEDGER & TRANSACTION EDITOR ---
     async function loadDetailedLedger() {
       const select = document.getElementById('ledgerClientSelect');
-      const client = select.value;
+      const client = activeBorrowerName || (select ? select.value : '');
       const tbody = document.getElementById('detailedLedgerBody');
+      if (!tbody) return;
 
       if (!client) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px; color:var(--text-muted);">Please select a borrower.</td></tr>';
+        cachedLedgerTxs = [];
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px; color:var(--text-muted);">Please select a borrower from the left rail.</td></tr>';
         updateLedgerInterestBadge(null, false);
+        updateLedgerKpis([], null);
         return;
       }
 
+      if (select) select.value = client;
       const bMatch = cachedBorrowers.find(x => x.name === client);
       updateLedgerInterestBadge(client, bMatch ? bMatch.interestEnabled : true);
 
@@ -2731,36 +3213,108 @@
 
       try {
         const txs = await fetchBankApi('detailed_ledger', { client: client }) || [];
-        if (txs.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px; color:var(--text-muted);">No transactions found for this borrower.</td></tr>';
-          return;
-        }
-
-        let html = '';
-        [...txs].reverse().forEach(tx => {
-          const typeColor = (tx.type === 'Payment') ? '#34d399' : '#fb7185';
-          const displayAmt = (tx.type === 'Payment') ? `-${formatMoney(tx.amount)}` : `+${formatMoney(tx.amount)}`;
-          html += `
-            <tr>
-              <td style="color:var(--text-muted); font-size:0.8rem;">#${tx.rowIndex}</td>
-              <td>${tx.date}</td>
-              <td><span style="font-weight:600; color:${typeColor}">${tx.type}</span></td>
-              <td><strong style="color:white;">${tx.description}</strong></td>
-              <td style="font-family:var(--font-heading); font-weight:700; color:${typeColor}">${displayAmt}</td>
-              <td style="font-family:var(--font-heading); font-weight:700; color:white;">${formatMoney(tx.balance)}</td>
-              <td>
-                <div style="display:flex; gap:6px;">
-                  <button class="action-btn-sm btn-edit" onclick="openEditModal(${tx.rowIndex}, '${tx.date}', '${tx.type}', '${encodeURIComponent(tx.description)}', ${tx.amount})">✏️ Edit</button>
-                  <button class="action-btn-sm btn-del" onclick="confirmDeleteTx('${client}', ${tx.rowIndex})">🗑️</button>
-                </div>
-              </td>
-            </tr>
-          `;
-        });
-        tbody.innerHTML = html;
+        cachedLedgerTxs = txs;
+        updateLedgerKpis(txs, bMatch);
+        renderFilteredLedger();
       } catch(e) {
+        cachedLedgerTxs = [];
         tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#fb7185; padding:20px;">Failed to load transactions.</td></tr>';
       }
+    }
+
+    function renderFilteredLedger() {
+      const tbody = document.getElementById('detailedLedgerBody');
+      if (!tbody) return;
+      const client = activeBorrowerName || (document.getElementById('ledgerClientSelect')?.value || '');
+      const q = (document.getElementById('ledgerTxSearch')?.value || '').toLowerCase().trim();
+
+      const filtered = [...(cachedLedgerTxs || [])].reverse().filter(tx => {
+        if (activeLedgerFilter === 'Payment' && tx.type !== 'Payment') return false;
+        if (activeLedgerFilter === 'Charge' && !['Loan', 'Bill / Expense', 'Invoice / Charge'].includes(tx.type)) return false;
+        if (activeLedgerFilter === 'Fee' && !['Fee', 'Interest'].includes(tx.type)) return false;
+        if (q) {
+          const hay = `${tx.description || ''} ${tx.date || ''} ${formatLedgerDate(tx.date)} ${tx.type || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:24px; color:var(--text-muted);">No matching transactions found.</td></tr>';
+        return;
+      }
+
+      const safeClientAttr = escapeHtml(client).replace(/'/g, '&#39;');
+      let html = '';
+      filtered.forEach(tx => {
+        const isPay = tx.type === 'Payment';
+        const typeColor = isPay ? '#34d399' : '#fb7185';
+        const displayAmt = isPay ? `-${formatMoney(tx.amount)}` : `+${formatMoney(tx.amount)}`;
+        html += `
+          <tr>
+            <td style="color:var(--text-muted); font-size:0.78rem; white-space:nowrap;">#${tx.rowIndex}</td>
+            <td class="tx-date-nowrap">${escapeHtml(formatLedgerDate(tx.date))}</td>
+            <td style="white-space:nowrap;">${getTxBadgeHtml(tx.type)}</td>
+            <td><strong style="color:white;">${escapeHtml(tx.description)}</strong></td>
+            <td style="text-align:right; white-space:nowrap; font-family:var(--font-heading); font-weight:700; color:${typeColor}; font-variant-numeric:tabular-nums;">${displayAmt}</td>
+            <td style="text-align:right; white-space:nowrap; font-family:var(--font-heading); font-weight:700; color:white; font-variant-numeric:tabular-nums;">${formatMoney(tx.balance)}</td>
+            <td style="text-align:right; white-space:nowrap;">
+              <div style="display:inline-flex; gap:6px;">
+                <button class="action-btn-sm btn-edit" onclick="openEditModal(${tx.rowIndex}, '${escapeHtml(tx.date)}', '${escapeHtml(tx.type)}', '${encodeURIComponent(tx.description)}', ${tx.amount})" title="Edit Transaction">✏️</button>
+                <button class="action-btn-sm btn-del" onclick="confirmDeleteTx('${safeClientAttr}', ${tx.rowIndex})" title="Delete Transaction">🗑️</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      });
+      tbody.innerHTML = html;
+    }
+
+    function toggleBorrowerMoreMenu(e) {
+      if (e) e.stopPropagation();
+      const menu = document.getElementById('borrowerMoreMenu');
+      if (menu) menu.classList.toggle('open');
+    }
+
+    function closeBorrowerMoreMenu() {
+      const menu = document.getElementById('borrowerMoreMenu');
+      if (menu) menu.classList.remove('open');
+    }
+
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('borrowerMoreMenu');
+      const btn = document.getElementById('borrowerMoreBtn');
+      if (menu && menu.classList.contains('open') && !menu.contains(e.target) && e.target !== btn) {
+        menu.classList.remove('open');
+      }
+    });
+
+    function quickSendActivePasswordReset() {
+      const b = cachedBorrowers.find(x => x.name === activeBorrowerName);
+      if (!b) return alert('Please select a borrower first.');
+      quickSendPasswordReset(b.email || '', b.name);
+    }
+
+    function openActiveDirectPasswordModal() {
+      const b = cachedBorrowers.find(x => x.name === activeBorrowerName);
+      if (!b) return alert('Please select a borrower first.');
+      openDirectPasswordModal(b.email || '', b.name);
+    }
+
+    function confirmDeleteActiveBorrower() {
+      const b = cachedBorrowers.find(x => x.name === activeBorrowerName);
+      if (!b) return alert('Please select a borrower first.');
+      confirmDeleteBorrower(b.name, b.balance || 0);
+    }
+
+    function openEmailPreviewModal() {
+      const m = document.getElementById('emailPreviewModal');
+      if (m) m.style.display = 'flex';
+    }
+
+    function closeEmailPreviewModal() {
+      const m = document.getElementById('emailPreviewModal');
+      if (m) m.style.display = 'none';
     }
 
     function openEditModal(rowIndex, date, type, descEncoded, amount) {
@@ -2875,6 +3429,158 @@
           status.innerText = `❌ ${res ? res.message : 'Error posting transaction'}`;
         }
       } catch(err) {
+        status.style.color = '#fb7185';
+        status.innerText = '❌ Failed to post transaction.';
+      }
+    }
+
+    // --- QUICK POST TRANSACTION MODAL ENGINE ---
+    function getQuickTxTypeId(type) {
+      return 'qtype_' + String(type).replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+    }
+
+    function openQuickTxModal() {
+      const sel = document.getElementById('quickTxClient');
+      if (sel) {
+        const list = (cachedBorrowers && cachedBorrowers.length > 0) ? cachedBorrowers : [];
+        sel.innerHTML = list.map(b => `<option value="${escapeHtml(b.name)}">${escapeHtml(b.name)} (${formatMoney(b.balance)})</option>`).join('');
+        if (activeBorrowerName && list.some(b => b.name === activeBorrowerName)) {
+          sel.value = activeBorrowerName;
+        }
+      }
+      const dateEl = document.getElementById('quickTxDate');
+      if (dateEl && !dateEl.value) {
+        dateEl.value = new Date().toISOString().split('T')[0];
+      }
+      document.getElementById('quickTxAmount').value = '';
+      document.getElementById('quickTxDesc').value = '';
+      document.getElementById('quickTxStatus').style.display = 'none';
+      selectQuickTxType('Payment');
+      onQuickTxBorrowerChange();
+      document.getElementById('quickTxModal').style.display = 'flex';
+      setTimeout(() => {
+        const amt = document.getElementById('quickTxAmount');
+        if (amt) amt.focus();
+      }, 50);
+    }
+
+    function closeQuickTxModal() {
+      const m = document.getElementById('quickTxModal');
+      if (m) m.style.display = 'none';
+    }
+
+    function onQuickTxBorrowerChange() {
+      const sel = document.getElementById('quickTxClient');
+      const name = sel ? sel.value : '';
+      const b = cachedBorrowers.find(x => x.name === name);
+      const bal = b ? (Number(b.balance) || 0) : 0;
+      const curEl = document.getElementById('quickTxCurrentBal');
+      if (curEl) curEl.innerText = formatMoney(bal);
+      updateQuickTxPreview();
+    }
+
+    function selectQuickTxType(type) {
+      quickTxSelectedType = type;
+      ['Payment', 'Bill / Expense', 'Loan', 'Fee', 'Invoice / Charge', 'Interest'].forEach(t => {
+        const btn = document.getElementById(getQuickTxTypeId(t));
+        if (!btn) return;
+        btn.classList.remove('active-pay', 'active-fee', 'active-chg');
+        if (t === type) {
+          if (t === 'Payment') btn.classList.add('active-pay');
+          else if (t === 'Fee') btn.classList.add('active-fee');
+          else btn.classList.add('active-chg');
+        }
+      });
+      updateQuickTxPreview();
+    }
+
+    function applyQuickTxPreset(type, amt, desc) {
+      selectQuickTxType(type);
+      if (amt !== '') document.getElementById('quickTxAmount').value = amt;
+      document.getElementById('quickTxDesc').value = desc;
+      updateQuickTxPreview();
+    }
+
+    function applyQuickTxPayFull() {
+      const name = document.getElementById('quickTxClient')?.value || '';
+      const b = cachedBorrowers.find(x => x.name === name);
+      const bal = b ? (Number(b.balance) || 0) : 0;
+      applyQuickTxPreset('Payment', bal.toFixed(2), 'Full balance payoff');
+    }
+
+    function updateQuickTxPreview() {
+      const name = document.getElementById('quickTxClient')?.value || '';
+      const b = cachedBorrowers.find(x => x.name === name);
+      const curBal = b ? (Number(b.balance) || 0) : 0;
+      const amt = parseFloat(document.getElementById('quickTxAmount')?.value) || 0;
+      const isPay = quickTxSelectedType === 'Payment';
+      const nextBal = Math.max(0, isPay ? curBal - amt : curBal + amt);
+
+      const oldEl = document.getElementById('quickTxPrevOld');
+      const deltaEl = document.getElementById('quickTxPrevDelta');
+      const newEl = document.getElementById('quickTxPrevNew');
+      if (oldEl) oldEl.innerText = formatMoney(curBal);
+      if (deltaEl) {
+        deltaEl.innerText = (isPay ? '− ' : '+ ') + formatMoney(amt);
+        deltaEl.style.color = isPay ? '#34d399' : '#fb7185';
+      }
+      if (newEl) newEl.innerText = formatMoney(nextBal);
+    }
+
+    async function submitQuickTx(e) {
+      e.preventDefault();
+      const client = document.getElementById('quickTxClient').value;
+      const date = document.getElementById('quickTxDate').value;
+      const type = quickTxSelectedType;
+      const amount = document.getElementById('quickTxAmount').value;
+      const desc = document.getElementById('quickTxDesc').value.trim();
+      const btn = document.getElementById('btnQuickTxSubmit');
+      const status = document.getElementById('quickTxStatus');
+
+      btn.disabled = true;
+      btn.innerText = 'Posting...';
+      status.style.display = 'block';
+      status.style.color = '#34d399';
+      status.innerText = '⏳ Posting to ledger and recalculating...';
+
+      try {
+        const res = await fetchBankApi('add_transaction', {
+          client: client,
+          type: type,
+          amount: amount,
+          description: desc,
+          date: date
+        });
+
+        btn.disabled = false;
+        btn.innerText = 'Post to Ledger ➔';
+
+        if (res && res.success) {
+          activeBorrowerName = client;
+          status.style.color = '#34d399';
+          status.innerText = '✅ Transaction posted successfully!';
+          await loadAccountsDirectory();
+          await loadDashboard();
+          onQuickTxBorrowerChange();
+
+          if (document.getElementById('quickTxKeepOpen').checked) {
+            document.getElementById('quickTxAmount').value = '';
+            document.getElementById('quickTxDesc').value = '';
+            updateQuickTxPreview();
+            setTimeout(() => { status.style.display = 'none'; }, 2500);
+          } else {
+            setTimeout(() => {
+              status.style.display = 'none';
+              closeQuickTxModal();
+            }, 600);
+          }
+        } else {
+          status.style.color = '#fb7185';
+          status.innerText = `❌ ${res ? res.message : 'Error posting transaction'}`;
+        }
+      } catch(err) {
+        btn.disabled = false;
+        btn.innerText = 'Post to Ledger ➔';
         status.style.color = '#fb7185';
         status.innerText = '❌ Failed to post transaction.';
       }
@@ -3003,6 +3709,8 @@
       document.getElementById('loginCard').style.display = 'none';
       document.getElementById('dashboardView').style.display = 'block';
       document.getElementById('logoutBtn').style.display = 'block';
+      const quickBtn = document.getElementById('navbarQuickTxBtn');
+      if (quickBtn) quickBtn.style.display = 'inline-flex';
       
       document.getElementById('sessionUserName').innerText = userObj.displayName;
       document.getElementById('sessionUserEmail').innerText = userObj.email;
@@ -3055,6 +3763,12 @@
         opt.innerText = c;
         select.appendChild(opt);
       });
+      if (activeBorrowerName && clients.includes(activeBorrowerName)) {
+        select.value = activeBorrowerName;
+      } else if (!activeBorrowerName && clients.length > 0) {
+        activeBorrowerName = clients[0];
+        select.value = activeBorrowerName;
+      }
 
       // 3. Fetch Activity
       const activity = await fetchBankApi('activity') || [];

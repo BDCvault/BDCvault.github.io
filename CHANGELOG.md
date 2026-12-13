@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v4.19.0] - 2026-12-13
+### Changed
+- Redesigned admin workspace with wider split-pane borrower rail.
+- Added Quick Post Transaction modal with 1-click presets.
+- Added live balance preview before posting transactions.
+- Added 4-card borrower KPI strip and ledger filters.
+- Unified payment notices and applications into Inbox tab.
+- Moved email previews into a clean modal dialog.
+
 ## [v4.18.0] - 2026-10-19
 ### Changed
 - Restored Cash App payment link directly to BrianDivaCox.
