@@ -671,7 +671,7 @@
       <a href="index.html" class="brand">
         <div class="brand-logo">💎</div>
         <div>
-          <div class="brand-title">BDC Vault <span class="bdc-version-tag" style="font-size:0.72rem; background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:2px 6px; border-radius:6px; font-weight:700;">v5.0.0</span></div>
+          <div class="brand-title">BDC Vault <span class="bdc-version-tag" style="font-size:0.72rem; background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:2px 6px; border-radius:6px; font-weight:700;">v5.0.1</span></div>
           <span class="brand-sub">Bills &amp; Debt Tracker</span>
         </div>
       </a>
@@ -864,7 +864,7 @@
     </div>
 
     <footer>
-      BDC Vault <span class="bdc-version-tag" style="color:#c084fc; font-weight:700; cursor:pointer;">v5.0.0</span> &bull; Executive Bills &amp; Debt Tracker
+      BDC Vault <span class="bdc-version-tag" style="color:#c084fc; font-weight:700; cursor:pointer;">v5.0.1</span> &bull; Executive Bills &amp; Debt Tracker
     </footer>
   </div>
 
@@ -873,8 +873,6 @@
   <script src="app.js"></script>
   <script src="pwa.js"></script>
   <script>
-    const BILLS_API_ENDPOINT = 'https://script.google.com/macros/s/AKfycbyLznkIyz_a3SB4L_LF4FtdEQOZBJbUHAErnY8VPTr8tFzr3rX6F7YgyzcxV95PNDfi/exec';
-
     let isAdminAuthorized = false;
     let trackerState = {
       debts: [],
@@ -916,8 +914,7 @@
       if (pill) pill.innerText = '⏳ Syncing live data...';
 
       try {
-        const res = await fetch(`${BILLS_API_ENDPOINT}?api=data`, { redirect: 'follow' });
-        const json = await res.json();
+        const json = await fetchBankApi('bills_data');
 
         if (json && json.success && json.sheetsData) {
           const sheetKeys = Object.keys(json.sheetsData);
@@ -1181,7 +1178,11 @@
       showToast(isChecked ? `✅ Marked ${item ? item.name : 'item'} as Paid` : `🔄 Unmarked ${item ? item.name : 'item'}`);
 
       try {
-        await fetch(`${BILLS_API_ENDPOINT}?action=toggle_paid&row=${rowIdx}&col=${colIdx}&value=${isChecked}`, { mode: 'no-cors' });
+        const res = await fetchBankApi('toggle_paid', { row: rowIdx, col: colIdx, value: Boolean(isChecked) });
+        if (!res || !res.success) {
+          console.warn('Bill toggle sync error:', res);
+          showToast('⚠️ Sync failed — please refresh');
+        }
       } catch (err) {
         console.warn('Offline sync queued:', err);
       }
@@ -1225,7 +1226,7 @@
       renderDashboard();
       showToast('🔄 All checkboxes reset to unpaid!');
 
-      fetch(`${BILLS_API_ENDPOINT}?action=reset_all_checkboxes`, { mode: 'no-cors' }).catch(() => {});
+      fetchBankApi('reset_all_checkboxes').catch(() => {});
     }
 
     function showToast(msg) {

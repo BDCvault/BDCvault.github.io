@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v5.0.1] - 2026-12-26
+### Security
+- Migrated Bills Tracker to signed admin POST API.
+- Added spreadsheet formula escaping to applications and payments.
+- Escaped single quotes in dashboard balance formulas.
+- Escaped applicant avatar initials in Admin inbox.
+
 ## [v5.0.0] - 2026-12-26
 ### Added
 - Switched all API calls to signed POST JSON sessions.

@@ -1,7 +1,7 @@
-// BDC Vault - Master Web Client (v5.0.0)
+// BDC Vault - Master Web Client (v5.0.1)
 const BANK_CONFIG = {
-  VERSION: '5.0.0',
-  API_BASE_URL: 'https://script.google.com/macros/s/AKfycbwXK0QWYilIWqPIsi-ymAvJYAYoW8zBq55qYI3Fyp3e_wxI9K6OyxsF4IlWwERLRVI/exec',
+  VERSION: '5.0.1',
+  API_BASE_URL: 'https://script.google.com/macros/s/AKfycbxy8Fr2KsvkRp2C-17eCBrQpPqGlVRznFos9tsg-4-b1umr2NdOpRwBee7UXT9Cf_8/exec',
   CASH_APP_HANDLE: '$BrianDivaCox',
   CASH_APP_URL: 'https://cash.app/$BrianDivaCox',
   VENMO_HANDLE: '@BrianDivaCox',

@@ -1,6 +1,6 @@
-// BDC Vault PWA & Live App Update Engine (v5.0.0)
+// BDC Vault PWA & Live App Update Engine (v5.0.1)
 (function() {
-  const CURRENT_BUILD_VERSION = "5.0.0";
+  const CURRENT_BUILD_VERSION = "5.0.1";
   let deferredPrompt = null;
 
   function escapeBannerHtml(str) {

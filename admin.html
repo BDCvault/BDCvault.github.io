@@ -915,7 +915,7 @@
       <a href="index.html" class="brand">
         <div class="brand-logo">💎</div>
         <div>
-          <div class="brand-title">BDC Vault <span class="bdc-version-tag" style="font-size:0.75rem; background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:1px 6px; border-radius:6px; font-weight:700; margin-left:4px;">v5.0.0</span></div>
+          <div class="brand-title">BDC Vault <span class="bdc-version-tag" style="font-size:0.75rem; background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:1px 6px; border-radius:6px; font-weight:700; margin-left:4px;">v5.0.1</span></div>
           <span class="brand-sub">Executive Center</span>
         </div>
       </a>
@@ -965,7 +965,7 @@
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
           <span class="bdc-version-tag" style="background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:4px 8px; border-radius:6px; font-weight:700; font-size:0.75rem; cursor:pointer;">
-            v5.0.0
+            v5.0.1
           </span>
           <span style="color:#10b981; background:rgba(16,185,129,0.15); padding:4px 10px; border-radius:8px; font-weight:600; font-size:0.75rem;">
             🛡️ Firebase Authorized
@@ -1974,7 +1974,7 @@
     </div>
 
     <footer>
-      BDC Vault <span class="bdc-version-tag" style="color:#c084fc; font-weight:700; cursor:pointer;">v5.0.0</span> &bull; Executive Command Center
+      BDC Vault <span class="bdc-version-tag" style="color:#c084fc; font-weight:700; cursor:pointer;">v5.0.1</span> &bull; Executive Command Center
     </footer>
 
   </div>
@@ -2446,7 +2446,7 @@
             <div class="app-card" id="appCard_${cleanId}">
               <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
                 <div style="display:flex; align-items:center; gap:14px;">
-                  <div class="app-avatar">${initials}</div>
+                  <div class="app-avatar">${escapeHtml(initials)}</div>
                   <div>
                     <h4 style="font-family:var(--font-heading); color:white; font-size:1.2rem; margin-bottom:2px;">
                       ${escapeHtml(app.name)}

@@ -1,12 +1,10 @@
 {
-  "version": "5.0.0",
+  "version": "5.0.1",
   "forceReload": true,
   "releaseDate": "December 26, 2026",
   "notes": [
-    "Secured all API calls with signed POST sessions.",
-    "Added interactive 27.9% APR Payoff Simulator in Portal.",
-    "Added Billing-Cycle Health Bar and Payment Notice History.",
-    "Restyled Bills & Debt Tracker in Obsidian Purple dark mode.",
-    "Upgraded mobile responsiveness, tap targets, and pinch-to-zoom."
+    "Secured Bills Tracker behind signed admin POST sessions.",
+    "Added spreadsheet formula escaping for applications and payments.",
+    "Escaped sheet names in formulas and admin avatar initials."
   ]
 }
