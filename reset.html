@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>BDC Vault | Password Setup</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://*.firebaseio.com https://*.googleapis.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self';">
+  <title>BDC Vault | Password Reset &amp; Setup</title>
   
   <!-- PWA & Mobile Web App Meta -->
   <link rel="manifest" href="manifest.json">
@@ -25,12 +26,26 @@
       backdrop-filter: blur(20px);
       border: 1px solid var(--border-color);
       border-radius: 24px;
-      padding: 40px 32px;
+      padding: 36px 28px;
       max-width: 480px;
       width: 100%;
       text-align: center;
-      margin: 60px auto;
+      margin: 44px auto;
       box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+    }
+    .status-banner {
+      margin-top: 16px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 12px 14px;
+      border-radius: 12px;
+      display: none;
+    }
+    @media (max-width: 480px) {
+      .setup-card {
+        padding: 26px 18px;
+        margin: 20px auto;
+      }
     }
   </style>
 </head>
@@ -41,39 +56,87 @@
       <a href="index.html" class="brand">
         <div class="brand-logo">💎</div>
         <div>
-          <div class="brand-title">BDC Vault <span class="bdc-version-tag" style="font-size:0.75rem; background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:1px 6px; border-radius:6px; font-weight:700; margin-left:4px;">v4.7.0</span></div>
-          <span class="brand-sub">Password Setup</span>
+          <div class="brand-title">BDC Vault <span class="bdc-version-tag" style="font-size:0.72rem; background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:2px 6px; border-radius:6px; font-weight:700;">v5.0.0</span></div>
+          <span class="brand-sub">Password Recovery</span>
         </div>
       </a>
-      <a href="login.html" class="nav-link">Borrower Sign In ➔</a>
+      <a href="login.html" class="nav-link">Sign In ➔</a>
     </nav>
 
     <div class="setup-card">
-      <div style="font-size:36px; margin-bottom:12px;">💎</div>
-      <h1 style="font-family:var(--font-heading); font-size:1.6rem; color:white; margin-bottom:6px;">Set Password</h1>
-      <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:24px;">Enter your new password to activate your borrower portal account.</p>
+      <div style="font-size:36px; margin-bottom:12px;">🔑</div>
 
-      <form onsubmit="handleWebSetPassword(event)">
-        <div style="text-align:left; margin-bottom:16px;">
-          <label style="display:block; font-size:0.85rem; color:#cbd5e1; font-weight:600; margin-bottom:6px;">Create Password</label>
-          <input type="password" id="newPassword" required minlength="6" placeholder="At least 6 characters" style="width:100%;">
+      <!-- STATE A: REQUEST PASSWORD RESET EMAIL (when opened without ?token=) -->
+      <div id="requestResetSection" style="display:none;">
+        <h1 style="font-family:var(--font-heading); font-size:1.6rem; color:white; margin-bottom:6px;">Request Password Reset</h1>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:24px;">
+          Enter your registered borrower email and we will send a secure 48-hour password setup link.
+        </p>
+
+        <form id="requestResetForm" onsubmit="handleRequestResetEmail(event)">
+          <div style="text-align:left; margin-bottom:20px;">
+            <label for="resetRequestEmail">Registered Email Address</label>
+            <input type="email" id="resetRequestEmail" required placeholder="e.g. borrower@example.com" autocomplete="email">
+          </div>
+
+          <button type="submit" class="btn-primary" id="btnRequestReset" style="width:100%; padding:15px; border-radius:12px; font-size:1rem;">
+            📧 Send Password Reset Email
+          </button>
+
+          <div id="requestResetStatus" class="status-banner"></div>
+        </form>
+
+        <div style="margin-top:20px;">
+          <a href="login.html" class="auth-footer-link" style="color:var(--primary-purple); font-size:0.88rem;">← Back to Borrower Sign In</a>
         </div>
+      </div>
 
-        <div style="text-align:left; margin-bottom:20px;">
-          <label style="display:block; font-size:0.85rem; color:#cbd5e1; font-weight:600; margin-bottom:6px;">Confirm Password</label>
-          <input type="password" id="confirmPassword" required minlength="6" placeholder="Re-enter your password" style="width:100%;">
-        </div>
+      <!-- STATE B: VERIFYING TOKEN LOADER -->
+      <div id="verifyingTokenSection" style="display:none; padding:24px 0;">
+        <h1 style="font-family:var(--font-heading); font-size:1.5rem; color:white; margin-bottom:10px;">Verifying Secure Link</h1>
+        <p style="color:var(--primary-purple); font-weight:600; font-size:0.95rem;">⏳ Validating your encrypted password token...</p>
+      </div>
 
-        <button type="submit" class="btn-primary" id="saveBtn" style="width:100%; padding:15px; border-radius:12px; font-size:1rem;">
-          🔑 Save Password & Enter Vault
+      <!-- STATE C: INVALID / EXPIRED TOKEN NOTICE -->
+      <div id="invalidTokenSection" style="display:none;">
+        <h1 style="font-family:var(--font-heading); font-size:1.55rem; color:#fb7185; margin-bottom:8px;">Link Invalid or Expired</h1>
+        <p id="invalidTokenReason" style="color:var(--text-muted); font-size:0.9rem; margin-bottom:22px;">
+          This password setup link is no longer valid or has already been used.
+        </p>
+        <button type="button" class="btn-primary" onclick="showRequestResetForm()" style="width:100%; padding:14px;">
+          📧 Request a Fresh Reset Email
         </button>
+      </div>
 
-        <div id="saveStatus" style="margin-top:16px; font-size:0.88rem; display:none;"></div>
-      </form>
+      <!-- STATE D: SET NEW PASSWORD (when ?token= verified via POST verify_token) -->
+      <div id="setPasswordSection" style="display:none;">
+        <h1 style="font-family:var(--font-heading); font-size:1.6rem; color:white; margin-bottom:6px;">Set New Password</h1>
+        <p id="setPasswordSubtitle" style="color:var(--text-muted); font-size:0.9rem; margin-bottom:24px;">
+          Create a strong password to activate your BDC Vault account.
+        </p>
+
+        <form onsubmit="handleWebSetPassword(event)">
+          <div style="text-align:left; margin-bottom:16px;">
+            <label for="newPassword">Create Password</label>
+            <input type="password" id="newPassword" required minlength="6" placeholder="At least 6 characters" autocomplete="new-password">
+          </div>
+
+          <div style="text-align:left; margin-bottom:20px;">
+            <label for="confirmPassword">Confirm Password</label>
+            <input type="password" id="confirmPassword" required minlength="6" placeholder="Re-enter your password" autocomplete="new-password">
+          </div>
+
+          <button type="submit" class="btn-primary" id="saveBtn" style="width:100%; padding:15px; border-radius:12px; font-size:1rem;">
+            🔑 Save Password &amp; Enter Vault
+          </button>
+
+          <div id="saveStatus" class="status-banner"></div>
+        </form>
+      </div>
     </div>
 
     <footer>
-      &copy; 2026 BDC Vault <span class="bdc-version-tag" style="color:#c084fc; font-weight:700; cursor:pointer;">v4.7.0</span> &bull; Private Password Recovery
+      &copy; 2026 BDC Vault <span class="bdc-version-tag" style="color:#c084fc; font-weight:700; cursor:pointer;">v5.0.0</span> &bull; Private Password Recovery
     </footer>
   </div>
 
@@ -81,7 +144,86 @@
   <script src="pwa.js"></script>
   <script>
     const urlParams = new URLSearchParams(window.location.search);
-    const token = urlParams.get('token') || '';
+    const resetToken = (urlParams.get('token') || '').trim();
+
+    function showSection(sectionId) {
+      ['requestResetSection', 'verifyingTokenSection', 'invalidTokenSection', 'setPasswordSection'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = (id === sectionId) ? 'block' : 'none';
+      });
+    }
+
+    function showRequestResetForm() {
+      showSection('requestResetSection');
+    }
+
+    async function initResetPage() {
+      if (!resetToken) {
+        showSection('requestResetSection');
+        return;
+      }
+
+      showSection('verifyingTokenSection');
+      try {
+        const res = await fetchBankApi('verify_token', { token: resetToken });
+        const isValid = Boolean(res && (res.valid === true || res.success === true));
+        if (isValid) {
+          const who = res.clientName || res.email || '';
+          if (who) {
+            document.getElementById('setPasswordSubtitle').innerText =
+              `Verified for ${who}. Create a new password to enter your vault.`;
+          }
+          showSection('setPasswordSection');
+        } else {
+          document.getElementById('invalidTokenReason').innerText =
+            (res && res.message) || 'This password reset link is invalid or has expired.';
+          showSection('invalidTokenSection');
+        }
+      } catch (err) {
+        document.getElementById('invalidTokenReason').innerText =
+          'Could not verify your reset link right now. Please try again or request a fresh email.';
+        showSection('invalidTokenSection');
+      }
+    }
+
+    async function handleRequestResetEmail(e) {
+      e.preventDefault();
+      const email = document.getElementById('resetRequestEmail').value.trim();
+      const btn = document.getElementById('btnRequestReset');
+      const status = document.getElementById('requestResetStatus');
+
+      btn.disabled = true;
+      btn.innerText = 'Sending Reset Email...';
+      status.style.display = 'none';
+
+      try {
+        const res = await fetchBankApi('request_reset', { email: email });
+        btn.disabled = false;
+        btn.innerText = '📧 Send Password Reset Email';
+        status.style.display = 'block';
+
+        if (res && res.success !== false) {
+          status.style.background = 'rgba(16, 185, 129, 0.14)';
+          status.style.border = '1px solid rgba(16, 185, 129, 0.35)';
+          status.style.color = '#34d399';
+          status.innerText = '✅ ' + ((res && res.message) || 'If an account matches that email, a 48-hour password reset link has been sent.');
+          document.getElementById('requestResetForm').reset();
+        } else {
+          status.style.background = 'rgba(244, 63, 94, 0.14)';
+          status.style.border = '1px solid rgba(244, 63, 94, 0.35)';
+          status.style.color = '#fb7185';
+          status.innerText = '❌ ' + ((res && res.message) || 'Unable to process reset request. Please try again.');
+        }
+      } catch (err) {
+        btn.disabled = false;
+        btn.innerText = '📧 Send Password Reset Email';
+        status.style.display = 'block';
+        status.style.background = 'rgba(244, 63, 94, 0.14)';
+        status.style.border = '1px solid rgba(244, 63, 94, 0.35)';
+        status.style.color = '#fb7185';
+        status.innerText = '❌ Network error. Please check your connection and try again.';
+      }
+    }
 
     async function handleWebSetPassword(e) {
       e.preventDefault();
@@ -92,44 +234,55 @@
 
       if (pw !== confirmPw) {
         status.style.display = 'block';
+        status.style.background = 'rgba(244, 63, 94, 0.14)';
         status.style.color = '#fb7185';
-        status.innerText = "❌ Passwords do not match.";
+        status.innerText = '❌ Passwords do not match.';
         return;
       }
 
       btn.disabled = true;
-      btn.innerText = "Saving...";
+      btn.innerText = 'Saving...';
+      status.style.display = 'none';
 
       try {
-        const res = await fetchBankApi('set_password', { token: token, password: pw });
+        const res = await fetchBankApi('set_password', { token: resetToken, password: pw });
         btn.disabled = false;
-        btn.innerText = "🔑 Save Password & Enter Vault";
+        btn.innerText = '🔑 Save Password & Enter Vault';
 
-        if (res.success) {
-          sessionStorage.setItem('bdc_client_session', JSON.stringify({
-            clientName: res.clientName,
-            token: res.token || 'verified_active'
-          }));
-
+        if (res && res.success) {
           status.style.display = 'block';
+          status.style.background = 'rgba(16, 185, 129, 0.14)';
           status.style.color = '#34d399';
-          status.innerText = "✅ Password saved! Redirecting to statement...";
-          setTimeout(() => {
-            window.location.href = "portal.html";
-          }, 1000);
+
+          if (res.token && res.clientName) {
+            setClientSession({
+              clientName: res.clientName,
+              email: res.email || '',
+              authMethod: 'password'
+            }, res.token);
+            status.innerText = '✅ Password saved! Redirecting to your statement...';
+            setTimeout(() => { window.location.href = 'portal.html'; }, 900);
+          } else {
+            status.innerText = '✅ Password saved! Redirecting to Sign In...';
+            setTimeout(() => { window.location.href = 'login.html'; }, 900);
+          }
         } else {
           status.style.display = 'block';
+          status.style.background = 'rgba(244, 63, 94, 0.14)';
           status.style.color = '#fb7185';
-          status.innerText = "❌ " + (res.message || "Failed to set password.");
+          status.innerText = '❌ ' + ((res && res.message) || 'Failed to set password.');
         }
       } catch(err) {
         btn.disabled = false;
-        btn.innerText = "🔑 Save Password & Enter Vault";
+        btn.innerText = '🔑 Save Password & Enter Vault';
         status.style.display = 'block';
+        status.style.background = 'rgba(244, 63, 94, 0.14)';
         status.style.color = '#fb7185';
-        status.innerText = "❌ Network error. Please try again.";
+        status.innerText = '❌ Network error. Please try again.';
       }
     }
+
+    window.addEventListener('DOMContentLoaded', initResetPage);
   </script>
 </body>
 </html>

@@ -1,9 +1,19 @@
-// BDC Vault PWA & wosBDC Style Live App Update Alert Engine
+// BDC Vault PWA & Live App Update Engine (v5.0.0)
 (function() {
-  const CURRENT_BUILD_VERSION = "4.21.0";
+  const CURRENT_BUILD_VERSION = "5.0.0";
   let deferredPrompt = null;
 
-  // 1. Version Comparison Logic (from wosBDC)
+  function escapeBannerHtml(str) {
+    return String(str == null ? '' : str).replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[ch] || ch));
+  }
+
+  // 1. Version Comparison Logic
   function isVersionOutdated(localVer, remoteVer) {
     if (!remoteVer || !localVer) return false;
     const cleanL = String(localVer).replace(/^v/, '').trim();
@@ -15,8 +25,8 @@
     const len = Math.max(v1.length, v2.length);
 
     for (let i = 0; i < len; i++) {
-      const s = v2[i] || 0; // remote
-      const l = v1[i] || 0; // local
+      const s = v2[i] || 0;
+      const l = v1[i] || 0;
       if (s > l) return true;
       if (s < l) return false;
     }
@@ -35,14 +45,36 @@
 
   function checkAndHideInstallButtons() {
     if (isAppInstalled()) {
-      const installBtns = document.querySelectorAll('.btn-pwa-install');
-      installBtns.forEach(btn => {
+      document.querySelectorAll('.btn-pwa-install').forEach(btn => {
         btn.style.display = 'none';
       });
     }
   }
 
-  // 3. wosBDC Style Floating App Update Alert Sheet
+  // Clean SW & cache purge helper before reloading
+  async function flushServiceWorkersAndCaches() {
+    if ('serviceWorker' in navigator) {
+      try {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        for (const reg of regs) {
+          if (reg.waiting) {
+            try { reg.waiting.postMessage({ action: 'skipWaiting' }); } catch (e) {}
+          }
+          await reg.unregister();
+        }
+      } catch (e) {}
+    }
+    if ('caches' in window) {
+      try {
+        const keys = await caches.keys();
+        for (const k of keys) {
+          await caches.delete(k);
+        }
+      } catch (e) {}
+    }
+  }
+
+  // 3. Floating App Update Alert Sheet
   function showUpdateBanner(updateData, isManualPreview = false) {
     if (document.getElementById('app-update-modal-banner')) return;
     if (!isManualPreview) {
@@ -71,12 +103,13 @@
       transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     `;
 
+    const safeVer = escapeBannerHtml(updateData.version || CURRENT_BUILD_VERSION);
     const notesList = (updateData.notes || updateData.highlights || [
-      "Converted BDC Vault into an installable Web App.",
-      "Added live Borrower Directory to Executive Center.",
-      "Built ledger transaction editor with balance recalculations."
+      "Upgraded all API traffic to signed POST sessions.",
+      "Added interactive 27.9% APR Payoff Simulator.",
+      "Restyled Bills & Debt Tracker in Obsidian Purple."
     ])
-      .map(n => `<li style="margin-bottom: 6px; font-size: 0.88rem; color: #e2e8f0; display:flex; align-items:flex-start; gap:8px;"><span style="color:#a855f7; font-weight:bold;">✨</span><span>${n}</span></li>`)
+      .map(n => `<li style="margin-bottom: 6px; font-size: 0.88rem; color: #e2e8f0; display:flex; align-items:flex-start; gap:8px;"><span style="color:#a855f7; font-weight:bold;">✨</span><span>${escapeBannerHtml(n)}</span></li>`)
       .join('');
 
     banner.innerHTML = `
@@ -85,10 +118,10 @@
           <span style="font-size: 1.6rem; filter: drop-shadow(0 0 10px #a855f7);">💎</span>
           <div>
             <div style="font-weight: 800; font-size: 1.08rem; color: #ffffff;">BDC Vault Update Ready!</div>
-            <div style="font-size: 0.8rem; color: #a855f7; font-weight:600;">New Version v${updateData.version} is available</div>
+            <div style="font-size: 0.8rem; color: #a855f7; font-weight:600;">New Version v${safeVer} is available</div>
           </div>
         </div>
-        <span style="background: rgba(168, 85, 247, 0.2); border: 1px solid #a855f7; color: #d8b4fe; font-size: 0.78rem; font-weight: 700; padding: 3px 10px; border-radius: 12px;">v${updateData.version}</span>
+        <span style="background: rgba(168, 85, 247, 0.2); border: 1px solid #a855f7; color: #d8b4fe; font-size: 0.78rem; font-weight: 700; padding: 3px 10px; border-radius: 12px;">v${safeVer}</span>
       </div>
       
       <div style="margin-bottom: 16px; background: rgba(0,0,0,0.3); padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.08);">
@@ -117,19 +150,8 @@
       btn.disabled = true;
 
       localStorage.setItem('bdc_app_version', updateData.version);
-
-      if ('serviceWorker' in navigator) {
-        try {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          for (let r of regs) await r.unregister();
-        } catch (e) {}
-      }
-      if ('caches' in window) {
-        try {
-          const keys = await caches.keys();
-          for (let k of keys) await caches.delete(k);
-        } catch (e) {}
-      }
+      localStorage.setItem('bdc_last_force_reload', String(Date.now()));
+      await flushServiceWorkersAndCaches();
       window.location.href = window.location.pathname + '?v=' + Date.now() + window.location.hash;
     });
 
@@ -140,21 +162,21 @@
     });
   }
 
-  // 4. Check App Version Engine (wosBDC Architecture)
+  // 4. Check App Version Engine
   async function checkAppVersion(isManualCheck = false, btn = null) {
     if (btn) {
       btn.disabled = true;
-      btn.innerHTML = '⏳ Checking...';
+      btn.innerText = '⏳ Checking...';
     }
     try {
-      let res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+      let res = await fetch('./version.json', { cache: 'no-store' }).catch(() => null);
       if (!res || !res.ok) {
-        res = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+        res = await fetch('/version.json', { cache: 'no-store' }).catch(() => null);
       }
       if (!res || !res.ok) {
         if (isManualCheck && btn) {
-          btn.innerHTML = '⚠️ Check Failed';
-          setTimeout(() => { btn.innerHTML = '↻ Check for Updates'; btn.disabled = false; }, 2500);
+          btn.innerText = '⚠️ Check Failed';
+          setTimeout(() => { btn.innerText = '↻ Check for Updates'; btn.disabled = false; }, 2500);
         }
         return;
       }
@@ -168,35 +190,30 @@
             if (Date.now() - lastReload > 60000) {
               localStorage.setItem('bdc_last_force_reload', String(Date.now()));
               localStorage.setItem('bdc_app_version', data.version);
-              if ('caches' in window) {
-                try {
-                  const keys = await caches.keys();
-                  for (let k of keys) await caches.delete(k);
-                } catch (e) {}
-              }
+              await flushServiceWorkersAndCaches();
               window.location.reload();
               return;
             }
           }
           showUpdateBanner(data);
           if (btn) {
-            btn.innerHTML = '✨ Update Available!';
+            btn.innerText = '✨ Update Available!';
             btn.disabled = false;
           }
         } else {
           localStorage.setItem('bdc_app_version', data.version);
           if (isManualCheck) {
             if (btn) {
-              btn.innerHTML = '✅ Up to Date!';
-              setTimeout(() => { btn.innerHTML = '↻ Check for Updates'; btn.disabled = false; }, 2500);
+              btn.innerText = '✅ Up to Date!';
+              setTimeout(() => { btn.innerText = '↻ Check for Updates'; btn.disabled = false; }, 2500);
             }
-            showUpdateBanner(data, true); // Show "What's New" preview even when up to date
+            showUpdateBanner(data, true);
           }
         }
       }
     } catch (err) {
       if (isManualCheck && btn) {
-        btn.innerHTML = '↻ Check for Updates';
+        btn.innerText = '↻ Check for Updates';
         btn.disabled = false;
       }
     }
@@ -204,8 +221,7 @@
 
   // 5. Version Badge Injection
   function injectVersionBadges() {
-    const versionHolders = document.querySelectorAll('.bdc-version-tag');
-    versionHolders.forEach(el => {
+    document.querySelectorAll('.bdc-version-tag').forEach(el => {
       el.innerText = `v${CURRENT_BUILD_VERSION}`;
       el.title = "Click to check for updates & view changelog";
       el.style.cursor = "pointer";
@@ -218,10 +234,8 @@
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js')
         .then((reg) => {
-          console.log(`💎 BDC Vault Service Worker (v${CURRENT_BUILD_VERSION}) Registered!`);
-
-          // Check for waiting worker
           if (reg.waiting) {
+            try { reg.waiting.postMessage({ action: 'skipWaiting' }); } catch (e) {}
             checkAppVersion();
           }
 
@@ -230,19 +244,18 @@
             if (newWorker) {
               newWorker.addEventListener('statechange', () => {
                 if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                  try { newWorker.postMessage({ action: 'skipWaiting' }); } catch (e) {}
                   checkAppVersion();
                 }
               });
             }
           });
 
-          // Check every 10 minutes
           setInterval(() => {
             reg.update();
             checkAppVersion();
           }, 10 * 60 * 1000);
 
-          // Check on tab focus
           document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') {
               reg.update();
@@ -262,8 +275,7 @@
     deferredPrompt = e;
 
     if (!isAppInstalled()) {
-      const installBtns = document.querySelectorAll('.btn-pwa-install');
-      installBtns.forEach(btn => {
+      document.querySelectorAll('.btn-pwa-install').forEach(btn => {
         btn.style.display = 'inline-flex';
         btn.onclick = async () => {
           if (deferredPrompt) {
@@ -281,7 +293,6 @@
   });
 
   window.addEventListener('appinstalled', () => {
-    console.log('💎 BDC Vault App Installed Successfully!');
     localStorage.setItem('bdc_pwa_installed', 'true');
     checkAndHideInstallButtons();
   });
@@ -304,11 +315,9 @@
     }
   };
 
-  // Expose helpers to window
   window.checkAppVersion = checkAppVersion;
   window.showUpdateBanner = showUpdateBanner;
 
-  // On DOM Ready
   document.addEventListener('DOMContentLoaded', () => {
     checkAndHideInstallButtons();
     injectVersionBadges();

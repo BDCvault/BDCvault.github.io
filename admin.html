@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://*.firebaseio.com https://*.googleapis.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self';">
   <title>BDC Vault | Executive Command Center</title>
   
   <!-- PWA & Mobile Web App Meta -->
@@ -49,47 +50,52 @@
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
 
-    // Authorization verification (Direct crypto hash & backend validation fallback)
-    async function verifyAdminEmail(email) {
-      if (!email) return false;
-      const cleanEmail = email.toLowerCase().trim();
-      
-      // 1. Direct cryptographic hash check for briandivacox@gmail.com
-      try {
-        const encoder = new TextEncoder();
-        const data = encoder.encode(cleanEmail);
-        const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-        const hashArray = Array.from(new Uint8Array(hashBuffer));
-        const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-        if (hashHex === "9788f516fc5ba1be1edb34d62bceceb51ad979343df7d64d144b66e5293703e7") {
-          return true;
-        }
-      } catch(e) {}
-
-      // 2. Server API fallback check
-      try {
-        const res = await fetchBankApi('validate_admin', { email: cleanEmail });
-        if (res && res.success) return true;
-      } catch(e) {}
-
-      return false;
-    }
+    const GOOGLE_BTN_HTML = `<svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg> Sign in with Google`;
+    let adminUnlockInFlight = false;
 
     async function handleUserAuth(user) {
-      if (!user) return;
+      if (!user || adminUnlockInFlight) return;
+      adminUnlockInFlight = true;
       const email = (user.email || "").toLowerCase().trim();
-      const isAuthorized = await verifyAdminEmail(email);
+      const btn = document.getElementById('googleSignInBtn');
+      const status = document.getElementById('authStatus');
 
-      if (isAuthorized) {
-        unlockDashboard(user);
-      } else {
-        await signOut(auth);
-        showAuthError(`❌ Access Denied: "${email}" is not authorized for executive access. Please sign in with your authorized administrator Google Account.`);
-        const btn = document.getElementById('googleSignInBtn');
-        if (btn) {
-          btn.disabled = false;
-          btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg> Sign in with Google`;
+      if (status) {
+        status.style.display = 'block';
+        status.style.background = 'rgba(168, 85, 247, 0.15)';
+        status.style.border = '1px solid rgba(168, 85, 247, 0.35)';
+        status.style.color = '#d8b4fe';
+        status.innerText = '🔐 Verifying live Google ID token with BDC Vault backend...';
+      }
+
+      try {
+        const idToken = await user.getIdToken(true);
+        const res = await fetchBankApi('admin_login', { idToken: idToken });
+        if (res && res.success && res.token && res.role === 'admin') {
+          setAdminSession({
+            displayName: user.displayName || 'Administrator',
+            email: res.email || email,
+            photoURL: user.photoURL || '',
+            role: 'admin',
+            authMethod: 'google'
+          }, res.token);
+          unlockDashboard({
+            displayName: user.displayName || 'Administrator',
+            email: res.email || email,
+            photoURL: user.photoURL || ''
+          });
+        } else {
+          await signOut(auth);
+          clearAdminSession();
+          showAuthError(`❌ Access Denied: ${(res && res.message) || ('"' + email + '" is not authorized for executive access.')}`);
+          if (btn) { btn.disabled = false; btn.innerHTML = GOOGLE_BTN_HTML; }
         }
+      } catch (err) {
+        clearAdminSession();
+        showAuthError('❌ Unable to verify executive session with backend. Please try again.');
+        if (btn) { btn.disabled = false; btn.innerHTML = GOOGLE_BTN_HTML; }
+      } finally {
+        adminUnlockInFlight = false;
       }
     }
 
@@ -98,18 +104,15 @@
         const btn = document.getElementById('googleSignInBtn');
         const status = document.getElementById('authStatus');
         btn.disabled = true;
-        btn.innerHTML = '⏳ Connecting to Google...';
+        btn.innerText = '⏳ Connecting to Google...';
         status.style.display = 'none';
 
         try {
-          // Attempt standard popup sign-in
           const result = await signInWithPopup(auth, provider);
           await handleUserAuth(result.user);
         } catch (err) {
           console.error("Popup Auth Error:", err);
-          
           if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') {
-            // Popup blocked on browser/mobile - seamlessly redirect
             status.style.display = 'block';
             status.style.background = 'rgba(168,85,247,0.15)';
             status.style.color = '#d8b4fe';
@@ -119,26 +122,26 @@
             } catch (redirErr) {
               showAuthError(`❌ Redirect error: ${redirErr.message || redirErr.code}`);
               btn.disabled = false;
-              btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg> Sign in with Google`;
+              btn.innerHTML = GOOGLE_BTN_HTML;
             }
           } else if (err.code === 'auth/unauthorized-domain') {
-            showAuthError('❌ Domain Authorization Notice: Please add bdcvault.github.io to Firebase Console -> Authentication -> Settings -> Authorized Domains.');
+            showAuthError('❌ Domain Authorization Notice: Please add this domain to Firebase Console -> Authentication -> Settings -> Authorized Domains.');
             btn.disabled = false;
-            btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg> Sign in with Google`;
+            btn.innerHTML = GOOGLE_BTN_HTML;
           } else if (err.code === 'auth/popup-closed-by-user') {
             showAuthError('❌ Sign-in popup was closed before completing. Please try again.');
             btn.disabled = false;
-            btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg> Sign in with Google`;
+            btn.innerHTML = GOOGLE_BTN_HTML;
           } else {
             showAuthError(`❌ Sign-in Error (${err.code || 'unknown'}): ${err.message || 'Please try again.'}`);
             btn.disabled = false;
-            btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg> Sign in with Google`;
+            btn.innerHTML = GOOGLE_BTN_HTML;
           }
         }
       },
       signOut: async function() {
         try { await signOut(auth); } catch(e) {}
-        sessionStorage.removeItem('bdc_admin_auth');
+        clearAdminSession();
         window.location.reload();
       }
     };
@@ -153,10 +156,26 @@
       showAuthError(`❌ Redirect Sign-In Error: ${err.message || err.code}`);
     });
 
-    // 2. Listen for auth state changes
+    // 2. Require live Firebase Auth OR server-verified PIN session token (no spoofable sessionStorage bypass!)
     onAuthStateChanged(auth, async (user) => {
       if (user) {
-        handleUserAuth(user);
+        await handleUserAuth(user);
+      } else {
+        const existingToken = getAdminToken();
+        if (existingToken) {
+          const check = await fetchBankApi('session_check', { token: existingToken });
+          if (check && check.success && check.valid && check.role === 'admin') {
+            let saved = {};
+            try { saved = JSON.parse(sessionStorage.getItem('bdc_admin_auth') || '{}') || {}; } catch (e) {}
+            unlockDashboard({
+              displayName: saved.displayName || 'Administrator',
+              email: check.email || saved.email || 'Verified Executive Session',
+              photoURL: saved.photoURL || ''
+            });
+            return;
+          }
+          clearAdminSession();
+        }
       }
     });
   </script>
@@ -753,6 +772,138 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
+
+    /* Billing-Cycle Health Bar & Rail Status Dots (v5.0.0) */
+    .cycle-health-bar {
+      background: linear-gradient(135deg, rgba(18, 24, 38, 0.94), rgba(30, 27, 75, 0.72));
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      border-radius: 20px;
+      padding: 18px 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+    }
+    .cycle-health-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+    .cycle-health-stat {
+      background: rgba(9, 13, 22, 0.65);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .cycle-remind-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .btn-remind-chip {
+      min-height: 36px;
+      padding: 5px 10px;
+      border-radius: 9px;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.38);
+      color: #fde68a;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn-remind-chip:hover {
+      background: rgba(251, 191, 36, 0.28);
+      color: white;
+    }
+    .rail-status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .rail-dot-paid { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.7); }
+    .rail-dot-due { background: #fbbf24; box-shadow: 0 0 8px rgba(251, 191, 36, 0.7); }
+    .rail-dot-overdue { background: #f43f5e; box-shadow: 0 0 8px rgba(244, 63, 94, 0.7); }
+
+    /* Responsive <768px Stacked Card Tables */
+    @media (max-width: 768px) {
+      .cycle-health-grid {
+        grid-template-columns: 1fr;
+      }
+      #allApplicationsTable thead,
+      #detailedLedgerTable thead,
+      #myLoanLedgerTable thead,
+      #paymentNoticesHistoryTable thead {
+        display: none;
+      }
+      #allApplicationsTable,
+      #allApplicationsTable tbody,
+      #detailedLedgerTable,
+      #detailedLedgerTable tbody,
+      #myLoanLedgerTable,
+      #myLoanLedgerTable tbody,
+      #paymentNoticesHistoryTable,
+      #paymentNoticesHistoryTable tbody {
+        display: block;
+        width: 100%;
+      }
+      #allApplicationsTable tr,
+      #detailedLedgerTable tr,
+      #myLoanLedgerTable tr,
+      #paymentNoticesHistoryTable tr {
+        display: block;
+        background: rgba(9, 13, 22, 0.72);
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+      }
+      #allApplicationsTable td,
+      #detailedLedgerTable td,
+      #myLoanLedgerTable td,
+      #paymentNoticesHistoryTable td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        text-align: right !important;
+        white-space: normal !important;
+        max-width: 100% !important;
+      }
+      #allApplicationsTable td:last-child,
+      #detailedLedgerTable td:last-child,
+      #myLoanLedgerTable td:last-child,
+      #paymentNoticesHistoryTable td:last-child {
+        border-bottom: none;
+      }
+      #allApplicationsTable td[colspan],
+      #detailedLedgerTable td[colspan],
+      #myLoanLedgerTable td[colspan],
+      #paymentNoticesHistoryTable td[colspan] {
+        display: block;
+        text-align: center !important;
+      }
+      #allApplicationsTable td[data-label]::before,
+      #detailedLedgerTable td[data-label]::before,
+      #myLoanLedgerTable td[data-label]::before,
+      #paymentNoticesHistoryTable td[data-label]::before {
+        content: attr(data-label);
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: var(--text-muted);
+        text-align: left;
+        flex-shrink: 0;
+      }
+    }
   </style>
 </head>
 <body>
@@ -764,21 +915,22 @@
       <a href="index.html" class="brand">
         <div class="brand-logo">💎</div>
         <div>
-          <div class="brand-title">BDC Vault <span class="bdc-version-tag" style="font-size:0.75rem; background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:1px 6px; border-radius:6px; font-weight:700; margin-left:4px;">v4.21.0</span></div>
+          <div class="brand-title">BDC Vault <span class="bdc-version-tag" style="font-size:0.75rem; background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:1px 6px; border-radius:6px; font-weight:700; margin-left:4px;">v5.0.0</span></div>
           <span class="brand-sub">Executive Center</span>
         </div>
       </a>
       <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
         <button id="navbarQuickTxBtn" class="btn-primary" onclick="openQuickTxModal()" style="display:none; padding:8px 14px; font-size:0.82rem; background:linear-gradient(135deg, #a855f7, #6366f1);">⚡ + Quick Transaction</button>
+        <a href="bills.html" class="nav-link" style="color:#d8b4fe;">📅 Bills Tracker</a>
         <a href="index.html" class="nav-link">Portal Home ➔</a>
-        <button id="logoutBtn" onclick="window.firebaseAuth.signOut()" style="display:none; background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid rgba(239,68,68,0.3); padding:6px 14px; border-radius:8px; font-weight:600; cursor:pointer;">Sign Out</button>
+        <button id="logoutBtn" onclick="window.firebaseAuth.signOut()" style="display:none; background:rgba(244,63,94,0.15); color:#fda4af; border:1px solid rgba(244,63,94,0.3); min-height:36px; padding:6px 14px; border-radius:8px; font-weight:600; cursor:pointer;">Sign Out</button>
       </div>
     </nav>
 
     <!-- AUTH SCREEN -->
     <div id="loginCard" class="auth-card">
       <div style="font-size:40px; margin-bottom:12px;">🔒</div>
-      <h2 style="font-family:var(--font-heading); color:white; margin-bottom:6px;">Executive Authentication</h2>
+      <h1 style="font-family:var(--font-heading); font-size:1.65rem; color:white; margin-bottom:6px;">Executive Authentication</h1>
       <p style="color:var(--text-muted); font-size:0.88rem; line-height:1.5;">
         Sign in with your authorized Google Account to unlock command metrics.
       </p>
@@ -813,7 +965,7 @@
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
           <span class="bdc-version-tag" style="background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:4px 8px; border-radius:6px; font-weight:700; font-size:0.75rem; cursor:pointer;">
-            v4.21.0
+            v5.0.0
           </span>
           <span style="color:#10b981; background:rgba(16,185,129,0.15); padding:4px 10px; border-radius:8px; font-weight:600; font-size:0.75rem;">
             🛡️ Firebase Authorized
@@ -842,6 +994,40 @@
 
       <!-- SECTION 1: OVERVIEW -->
       <div id="sectionOverview">
+        <!-- BILLING-CYCLE HEALTH BAR (v5.0.0) -->
+        <div id="billingCycleHealthBar" class="cycle-health-bar">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+            <div>
+              <h3 style="font-family:var(--font-heading); font-size:1.1rem; color:white; margin:0;">🗓️ Billing-Cycle Health Bar</h3>
+              <div style="font-size:0.8rem; color:var(--text-muted);" id="cycleHealthSubtitle">Live monthly collection &amp; interest status</div>
+            </div>
+            <span id="cycleDeadlinePill" style="font-size:0.76rem; font-weight:700; padding:4px 10px; border-radius:999px; background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4);">
+              Deadline: 11th of Month
+            </span>
+          </div>
+          <div class="cycle-health-grid">
+            <div class="cycle-health-stat">
+              <div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.6px; color:var(--text-muted); font-weight:700;">Paid This Cycle</div>
+              <div id="cyclePaidRatio" style="font-family:var(--font-heading); font-size:1.55rem; font-weight:800; color:#10b981; margin-top:4px; font-variant-numeric:tabular-nums;">0 / 0 Accounts</div>
+              <div id="cyclePaidSub" style="font-size:0.76rem; color:var(--text-muted); margin-top:4px;">Checking borrower cycles...</div>
+            </div>
+            <div class="cycle-health-stat">
+              <div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.6px; color:var(--text-muted); font-weight:700;">Projected Interest</div>
+              <div id="cycleProjectedInterest" style="font-family:var(--font-heading); font-size:1.55rem; font-weight:800; color:#a855f7; margin-top:4px; font-variant-numeric:tabular-nums;">$0.00</div>
+              <div style="font-size:0.76rem; color:var(--text-muted); margin-top:4px;">27.90% APR monthly accrual</div>
+            </div>
+            <div class="cycle-health-stat">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                <div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.6px; color:var(--text-muted); font-weight:700;">Unpaid Reminders</div>
+                <span id="cycleUnpaidCount" style="font-size:0.74rem; font-weight:800; color:#fbbf24;">0 unpaid</span>
+              </div>
+              <div id="cycleUnpaidReminders" class="cycle-remind-list">
+                <span style="font-size:0.8rem; color:#34d399; font-weight:600;">All accounts settled! 🎉</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- OVERVIEW UNDERWRITING ALERT BANNER -->
         <div id="overviewUnderwritingAlert" style="display:none; background:linear-gradient(135deg, rgba(168,85,247,0.2), rgba(99,102,241,0.2)); border:1px solid rgba(168,85,247,0.4); border-radius:16px; padding:16px 20px; margin-bottom:20px; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
           <div style="display:flex; align-items:center; gap:12px;">
@@ -938,6 +1124,36 @@
             <div id="pendingPaymentNoticesContainer">
               <div style="text-align:center; padding:18px; color:var(--text-muted); font-size:0.85rem;">No pending payment notices. All payments up to date! 🎉</div>
             </div>
+
+            <!-- PAYMENT NOTICE HISTORY & DELETE UI (v5.0.0) -->
+            <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border-color);">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                <div>
+                  <h5 style="font-family:var(--font-heading); font-size:1rem; color:white; margin:0;">🗂️ Payment Notice History</h5>
+                  <p style="color:var(--text-muted); font-size:0.78rem; margin:2px 0 0 0;">Processed (confirmed &amp; declined) payment reports with 1-click record cleanup.</p>
+                </div>
+                <span id="paymentHistoryCountBadge" style="font-size:0.74rem; background:rgba(168,85,247,0.16); color:#d8b4fe; border:1px solid rgba(168,85,247,0.35); padding:3px 9px; border-radius:999px; font-weight:700;">0 records</span>
+              </div>
+              <div style="overflow-x:auto;">
+                <table class="data-table" id="paymentNoticesHistoryTable">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Notice ID</th>
+                      <th>Borrower</th>
+                      <th>Method</th>
+                      <th style="text-align:right;">Amount</th>
+                      <th>Status</th>
+                      <th>Ref / Note</th>
+                      <th style="text-align:right;">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="paymentNoticesHistoryBody">
+                    <tr><td colspan="8" style="text-align:center; padding:16px; color:var(--text-muted);">No processed payment notices yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
 
           <!-- UNDERWRITING & APPLICATIONS INBOX -->
@@ -997,12 +1213,12 @@
               </div>
             </div>
 
-            <!-- ALL APPLICATIONS HISTORY TABLE -->
+            <!-- PROCESSED APPLICATIONS HISTORY TABLE (ZERO PENDING DUPLICATES) -->
             <div class="card">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
                 <div>
-                  <h4 style="font-family:var(--font-heading); font-size:1.15rem; color:white; margin:0;">📑 All Applications &amp; Audit Trail</h4>
-                  <p style="color:var(--text-muted); font-size:0.8rem; margin:2px 0 0 0;">Comprehensive history of approved, pending, and declined requests.</p>
+                  <h4 style="font-family:var(--font-heading); font-size:1.15rem; color:white; margin:0;">📑 Processed Applications &amp; Audit Trail</h4>
+                  <p style="color:var(--text-muted); font-size:0.8rem; margin:2px 0 0 0;">History of approved and declined underwriting decisions.</p>
                 </div>
               </div>
               <div style="overflow-x:auto;">
@@ -1237,11 +1453,11 @@
                   🔁 Recurring Monthly Invoices & Bills
                 </h3>
                 <span style="font-size:0.75rem; background:rgba(16,185,129,0.2); color:#34d399; border:1px solid rgba(16,185,129,0.4); padding:3px 8px; border-radius:6px; font-weight:700;">
-                  🟢 Cloud Trigger: 1st of Month @ 1:00 AM (Hands-Free)
+                  🟢 Cloud Trigger: Daily @ 1:00 AM (Hands-Free)
                 </span>
               </div>
               <p style="color:var(--text-muted); font-size:0.85rem; margin:0;">
-                Automated monthly bills post hands-free on the 1st of each month at 1:00 AM, allowing borrowers 10+ days to review their statement and pay before the 11th.
+                Automated monthly bills run daily at 1:00 AM with monthly idempotency so bills due on any day (1st–31st) post hands-free once per billing cycle.
               </p>
             </div>
             <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
@@ -1758,7 +1974,7 @@
     </div>
 
     <footer>
-      BDC Vault <span class="bdc-version-tag" style="color:#c084fc; font-weight:700; cursor:pointer;">v4.21.0</span> &bull; Executive Command Center
+      BDC Vault <span class="bdc-version-tag" style="color:#c084fc; font-weight:700; cursor:pointer;">v5.0.0</span> &bull; Executive Command Center
     </footer>
 
   </div>
@@ -1770,9 +1986,154 @@
     let cachedApplications = [];
     let cachedPaymentNotices = [];
     let cachedLedgerTxs = [];
+    let cachedActivity = [];
     let activeBorrowerName = '';
     let activeLedgerFilter = 'all';
     let quickTxSelectedType = 'Payment';
+
+    // Helper: detect if borrower paid in the current YYYY-MM billing cycle
+    function isDateInCurrentMonth(dateStr) {
+      const s = String(dateStr || '').trim();
+      if (!s) return false;
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = now.getMonth() + 1;
+
+      const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (iso) {
+        return parseInt(iso[1], 10) === y && parseInt(iso[2], 10) === m;
+      }
+      const us = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (us) {
+        return parseInt(us[3], 10) === y && parseInt(us[1], 10) === m;
+      }
+      const parsed = new Date(s);
+      if (!isNaN(parsed.getTime())) {
+        return parsed.getFullYear() === y && (parsed.getMonth() + 1) === m;
+      }
+      return false;
+    }
+
+    function getBorrowerCycleStatus(borrower) {
+      const bal = Number(borrower && borrower.balance) || 0;
+      if (bal <= 0.004) return 'paid';
+      if (borrower && borrower.paidThisCycle === true) return 'paid';
+
+      const nameLower = String((borrower && borrower.name) || '').toLowerCase();
+      const paidViaActivity = (cachedActivity || []).some(a =>
+        String(a.client || '').toLowerCase() === nameLower &&
+        String(a.type || '') === 'Payment' &&
+        isDateInCurrentMonth(a.date)
+      );
+      if (paidViaActivity) return 'paid';
+
+      const paidViaNotice = (cachedPaymentNotices || []).some(n =>
+        String(n.name || '').toLowerCase() === nameLower &&
+        String(n.status || '').toUpperCase() === 'CONFIRMED' &&
+        isDateInCurrentMonth(n.confirmedAt || n.timestamp)
+      );
+      if (paidViaNotice) return 'paid';
+
+      if (activeBorrowerName && activeBorrowerName.toLowerCase() === nameLower) {
+        const paidViaLedger = (cachedLedgerTxs || []).some(tx =>
+          String(tx.type || '') === 'Payment' && isDateInCurrentMonth(tx.date)
+        );
+        if (paidViaLedger) return 'paid';
+      }
+
+      const todayDay = new Date().getDate();
+      return todayDay > 11 ? 'overdue' : 'due';
+    }
+
+    function renderBillingCycleHealthBar() {
+      const ratioEl = document.getElementById('cyclePaidRatio');
+      const subEl = document.getElementById('cyclePaidSub');
+      const intEl = document.getElementById('cycleProjectedInterest');
+      const unpaidCountEl = document.getElementById('cycleUnpaidCount');
+      const remindEl = document.getElementById('cycleUnpaidReminders');
+      const deadlinePill = document.getElementById('cycleDeadlinePill');
+      if (!ratioEl || !intEl || !remindEl) return;
+
+      const today = new Date();
+      const monthName = today.toLocaleString('en-US', { month: 'long' });
+      const day = today.getDate();
+      if (deadlinePill) {
+        deadlinePill.innerText = day > 11
+          ? `${monthName} • Past ${formatOrdinal(11)} Deadline`
+          : `${monthName} • Due Before ${formatOrdinal(11)}`;
+      }
+
+      const borrowers = cachedBorrowers || [];
+      const totalAccounts = borrowers.length;
+      let paidCount = 0;
+      let projectedInterest = 0;
+      const unpaidList = [];
+
+      borrowers.forEach(b => {
+        const bal = Number(b.balance) || 0;
+        if (bal > 0.004 && b.interestEnabled !== false) {
+          projectedInterest += bal * ((BANK_CONFIG.DEFAULT_APR / 100) / 12);
+        }
+        const cycleStatus = getBorrowerCycleStatus(b);
+        if (cycleStatus === 'paid') {
+          paidCount++;
+        } else {
+          unpaidList.push({ borrower: b, status: cycleStatus });
+        }
+      });
+
+      ratioEl.innerText = `${paidCount} / ${totalAccounts} Accounts`;
+      if (subEl) {
+        const pct = totalAccounts > 0 ? Math.round((paidCount / totalAccounts) * 100) : 100;
+        subEl.innerText = `${pct}% settled for ${monthName} cycle`;
+      }
+      intEl.innerText = formatMoney(projectedInterest);
+      if (unpaidCountEl) {
+        unpaidCountEl.innerText = `${unpaidList.length} unpaid`;
+        unpaidCountEl.style.color = unpaidList.length > 0 ? (day > 11 ? '#f43f5e' : '#fbbf24') : '#10b981';
+      }
+
+      if (unpaidList.length === 0) {
+        remindEl.innerHTML = '<span style="font-size:0.8rem; color:#34d399; font-weight:600;">All active accounts paid this cycle! 🎉</span>';
+      } else {
+        remindEl.innerHTML = unpaidList.map(({ borrower, status }) => {
+          const dotCls = status === 'overdue' ? 'rail-dot-overdue' : 'rail-dot-due';
+          return `
+            <button type="button" class="btn-remind-chip" data-action="remind-borrower" data-client="${escapeHtml(borrower.name)}" title="Send statement & payment reminder email">
+              <span class="rail-status-dot ${dotCls}"></span>
+              <span>${escapeHtml(borrower.name)}</span>
+              <span style="color:#d8b4fe;">📧 Remind</span>
+            </button>
+          `;
+        }).join('');
+      }
+    }
+
+    async function sendSingleBorrowerReminder(clientName, btn) {
+      if (!clientName) return;
+      if (!confirm(`📧 Send a payment reminder & current statement email to "${clientName}"?`)) return;
+      const origHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerText = '⏳ Sending...';
+      }
+      try {
+        const res = await fetchBankApi('send_reminder', { client: clientName });
+        if (res && res.success) {
+          if (btn) {
+            btn.innerText = '✅ Reminded';
+            setTimeout(() => { btn.disabled = false; btn.innerHTML = origHtml; }, 3500);
+          }
+          alert(`✅ ${res.message || ('Reminder email sent to ' + clientName + '.')}`);
+        } else {
+          if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
+          alert(`❌ ${res ? res.message : 'Unable to send reminder email.'}`);
+        }
+      } catch (err) {
+        if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
+        alert('❌ Network error while sending reminder.');
+      }
+    }
 
     function switchAdminSection(section, btn) {
       document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
@@ -1838,65 +2199,114 @@
     }
 
     function renderPaymentNoticesUI() {
-      const pending = cachedPaymentNotices.filter(n => n.status === 'PENDING');
+      const pending = (cachedPaymentNotices || []).filter(n => String(n.status || '').toUpperCase() === 'PENDING');
+      const history = (cachedPaymentNotices || []).filter(n => String(n.status || '').toUpperCase() !== 'PENDING');
       const badge = document.getElementById('pendingPaymentsCountBadge');
-      const tabBadge = document.getElementById('pendingPaymentsTabBadge');
       const alertBanner = document.getElementById('overviewPaymentNoticeAlert');
+      const histBadge = document.getElementById('paymentHistoryCountBadge');
+      const histBody = document.getElementById('paymentNoticesHistoryBody');
 
       if (badge) badge.innerText = pending.length;
+      if (histBadge) histBadge.innerText = `${history.length} record${history.length === 1 ? '' : 's'}`;
       updateUnifiedInboxBadge();
+      renderBillingCycleHealthBar();
+      renderBorrowerRail();
+
       if (alertBanner) {
         alertBanner.style.display = pending.length > 0 ? 'flex' : 'none';
         const txt = document.getElementById('overviewPaymentAlertText');
         if (txt) {
-          const totalVol = pending.reduce((sum, n) => sum + (n.amount || 0), 0);
+          const totalVol = pending.reduce((sum, n) => sum + (Number(n.amount) || 0), 0);
           txt.innerText = `${pending.length} borrower payment${pending.length === 1 ? '' : 's'} (${formatMoney(totalVol)}) awaiting verification.`;
         }
       }
 
       const container = document.getElementById('pendingPaymentNoticesContainer');
-      if (!container) return;
-
-      if (pending.length === 0) {
-        container.innerHTML = '<div style="text-align:center; padding:18px; color:var(--text-muted); font-size:0.85rem;">No pending payment notices. All payments up to date! 🎉</div>';
-        return;
+      if (container) {
+        if (pending.length === 0) {
+          container.innerHTML = '<div style="text-align:center; padding:18px; color:var(--text-muted); font-size:0.85rem;">No pending payment notices. All payments up to date! 🎉</div>';
+        } else {
+          let html = '';
+          pending.forEach(notice => {
+            html += `
+              <div class="card" style="background:rgba(15,23,42,0.85); border:1px solid rgba(16,185,129,0.3); border-radius:14px; padding:16px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                <div>
+                  <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
+                    <strong style="color:white; font-size:1.05rem;">${escapeHtml(notice.name)}</strong>
+                    <span style="background:rgba(16,185,129,0.2); color:#6ee7b7; border:1px solid rgba(16,185,129,0.4); font-size:0.75rem; font-weight:700; padding:2px 8px; border-radius:6px;">${escapeHtml(notice.method)}</span>
+                    <span style="color:#c084fc; font-family:monospace; font-size:0.75rem;">${escapeHtml(notice.id)}</span>
+                  </div>
+                  <div style="font-size:0.85rem; color:var(--text-muted);">
+                    ${escapeHtml(notice.timestamp)} &bull; ${escapeHtml(notice.email || 'No email')}
+                  </div>
+                  <div style="font-size:0.85rem; color:#e2e8f0; margin-top:4px;">
+                    Ref / Cashtag: <strong style="color:#38bdf8;">"${escapeHtml(notice.refNote || 'None')}"</strong>
+                  </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+                  <div style="text-align:right;">
+                    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); font-weight:600;">Reported</div>
+                    <div style="font-family:var(--font-heading); font-size:1.5rem; font-weight:800; color:#34d399;">${formatMoney(notice.amount)}</div>
+                  </div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn-primary" data-action="approve-payment" data-id="${escapeHtml(notice.id)}" style="background:linear-gradient(135deg, #10b981, #059669); border:none; padding:10px 16px; font-size:0.85rem; box-shadow:0 4px 12px rgba(16,185,129,0.3);">
+                      ⚡ Confirm &amp; Credit
+                    </button>
+                    <button type="button" class="action-btn-sm btn-del" data-action="decline-payment" data-id="${escapeHtml(notice.id)}" style="padding:10px 12px; font-size:0.85rem;">
+                      🚫 Decline
+                    </button>
+                    <button type="button" class="action-btn-sm btn-del" data-action="delete-payment" data-id="${escapeHtml(notice.id)}" title="Delete Notice" style="padding:10px 10px; font-size:0.85rem;">
+                      🗑️
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          });
+          container.innerHTML = html;
+        }
       }
 
-      let html = '';
-      pending.forEach(notice => {
-        html += `
-          <div class="card" style="background:rgba(15,23,42,0.85); border:1px solid rgba(16,185,129,0.3); border-radius:14px; padding:16px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-            <div>
-              <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
-                <strong style="color:white; font-size:1.05rem;">${escapeHtml(notice.name)}</strong>
-                <span style="background:rgba(16,185,129,0.2); color:#6ee7b7; border:1px solid rgba(16,185,129,0.4); font-size:0.75rem; font-weight:700; padding:2px 8px; border-radius:6px;">${escapeHtml(notice.method)}</span>
-                <span style="color:#c084fc; font-family:monospace; font-size:0.75rem;">${escapeHtml(notice.id)}</span>
-              </div>
-              <div style="font-size:0.85rem; color:var(--text-muted);">
-                ${escapeHtml(notice.timestamp)} &bull; ${escapeHtml(notice.email || 'No email')}
-              </div>
-              <div style="font-size:0.85rem; color:#e2e8f0; margin-top:4px;">
-                Ref / Cashtag: <strong style="color:#38bdf8;">"${escapeHtml(notice.refNote || 'None')}"</strong>
-              </div>
-            </div>
-            <div style="display:flex; align-items:center; gap:14px;">
-              <div style="text-align:right;">
-                <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); font-weight:600;">Reported</div>
-                <div style="font-family:var(--font-heading); font-size:1.5rem; font-weight:800; color:#34d399;">${formatMoney(notice.amount)}</div>
-              </div>
-              <div style="display:flex; gap:8px;">
-                <button class="btn-primary" onclick="handleApprovePaymentNotice('${notice.id}')" style="background:linear-gradient(135deg, #10b981, #059669); border:none; padding:10px 16px; font-size:0.85rem; box-shadow:0 4px 12px rgba(16,185,129,0.3);">
-                  ⚡ Confirm & Credit
-                </button>
-                <button class="action-btn-sm btn-del" onclick="handleDeclinePaymentNotice('${notice.id}')" style="padding:10px 12px; font-size:0.85rem;">
-                  🚫 Decline
-                </button>
-              </div>
-            </div>
-          </div>
-        `;
-      });
-      container.innerHTML = html;
+      if (histBody) {
+        if (history.length === 0) {
+          histBody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:16px; color:var(--text-muted);">No processed payment notices yet.</td></tr>';
+        } else {
+          histBody.innerHTML = history.map(n => {
+            const st = String(n.status || '').toUpperCase();
+            const pill = st === 'CONFIRMED'
+              ? '<span class="app-status-badge" style="background:rgba(16,185,129,0.16); color:#34d399; border:1px solid rgba(16,185,129,0.35);">🟢 CONFIRMED</span>'
+              : '<span class="app-status-badge" style="background:rgba(244,63,94,0.16); color:#fda4af; border:1px solid rgba(244,63,94,0.35);">🔴 DECLINED</span>';
+            return `
+              <tr>
+                <td data-label="Date" style="color:var(--text-muted); font-size:0.8rem;">${escapeHtml(n.timestamp || '—')}</td>
+                <td data-label="Notice ID" style="font-family:monospace; font-size:0.8rem; color:#c084fc;">${escapeHtml(n.id)}</td>
+                <td data-label="Borrower"><strong style="color:white;">${escapeHtml(n.name)}</strong></td>
+                <td data-label="Method">${escapeHtml(n.method || 'Cash App')}</td>
+                <td data-label="Amount" style="text-align:right; color:#34d399; font-weight:700;">${formatMoney(n.amount)}</td>
+                <td data-label="Status">${pill}</td>
+                <td data-label="Ref / Note" style="color:var(--text-muted); font-size:0.8rem;">${escapeHtml(n.refNote || n.confirmedAt || '—')}</td>
+                <td data-label="Action" style="text-align:right;">
+                  <button type="button" class="action-btn-sm btn-del" data-action="delete-payment" data-id="${escapeHtml(n.id)}" title="Delete Payment Notice Record">🗑️ Delete</button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
+    }
+
+    async function handleDeletePaymentNotice(noticeId) {
+      if (!confirm(`🗑️ Permanently delete payment notice record "${noticeId}" from history?\n\n(Note: Deleting a confirmed notice record does NOT alter the borrower's ledger.)`)) return;
+      try {
+        const res = await fetchBankApi('delete_payment_notice', { id: noticeId });
+        if (res && res.success) {
+          await loadPaymentNoticesList();
+        } else {
+          alert(`❌ Delete failed: ${res ? res.message : 'Unknown error'}`);
+        }
+      } catch (err) {
+        alert(`❌ Network or server error: ${err.message}`);
+      }
     }
 
     async function handleApprovePaymentNotice(noticeId) {
@@ -2081,10 +2491,10 @@
               <!-- Action Buttons -->
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-top:1px solid rgba(255,255,255,0.05); padding-top:14px;">
                 <div style="display:flex; gap:8px; flex-wrap:wrap; width:100%; max-width:100%;">
-                  <button class="btn-primary" id="btnApprove_${cleanId}" onclick="handleApproveApplication('${cleanId}', '${escapeHtml(app.name)}')" style="flex:1; min-width:140px; padding:10px 14px; font-size:0.85rem; background:linear-gradient(135deg, #10b981, #059669); border:none; box-shadow:0 4px 15px rgba(16,185,129,0.3);">
-                    ⚡ Approve & Activate
+                  <button type="button" class="btn-primary" id="btnApprove_${cleanId}" data-action="approve-app" data-id="${escapeHtml(app.id)}" data-clean-id="${cleanId}" data-name="${escapeHtml(app.name)}" style="flex:1; min-width:140px; padding:10px 14px; font-size:0.85rem; background:linear-gradient(135deg, #10b981, #059669); border:none; box-shadow:0 4px 15px rgba(16,185,129,0.3);">
+                    ⚡ Approve &amp; Activate
                   </button>
-                  <button class="action-btn-sm btn-del" onclick="handleDeclineApplication('${cleanId}', '${escapeHtml(app.name)}')" style="padding:10px 14px; font-size:0.85rem;">
+                  <button type="button" class="action-btn-sm btn-del" data-action="decline-app" data-id="${escapeHtml(app.id)}" data-clean-id="${cleanId}" data-name="${escapeHtml(app.name)}" style="padding:10px 14px; font-size:0.85rem;">
                     ❌ Decline
                   </button>
                   <a href="mailto:${escapeHtml(app.email)}" class="action-btn-sm btn-edit" style="text-decoration:none; padding:10px 12px; font-size:0.85rem; display:inline-flex; align-items:center; gap:4px;">
@@ -2099,40 +2509,32 @@
         container.innerHTML = html;
       }
 
-      // Render All Applications Table
-      if (apps.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:20px; color:var(--text-muted);">No application records found.</td></tr>';
+      // Render Processed Applications History Table (excludes Pending to prevent duplication)
+      const processedApps = apps.filter(a => String(a.status || 'PENDING').toUpperCase() !== 'PENDING');
+      if (processedApps.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:20px; color:var(--text-muted);">No processed applications yet. Pending applications appear above.</td></tr>';
       } else {
         let tableHtml = '';
-        apps.forEach(a => {
-          const s = String(a.status || 'PENDING').toUpperCase();
-          let statusBadge = '';
-          if (s === 'APPROVED') {
-            statusBadge = `<span class="app-status-badge" style="background:rgba(16,185,129,0.15); color:#34d399; border:1px solid rgba(16,185,129,0.35);">🟢 APPROVED</span>`;
-          } else if (s === 'DECLINED') {
-            statusBadge = `<span class="app-status-badge" style="background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid rgba(239,68,68,0.35);">🔴 DECLINED</span>`;
-          } else {
-            statusBadge = `<span class="app-status-badge" style="background:rgba(251,191,36,0.15); color:#fbbf24; border:1px solid rgba(251,191,36,0.35);">🟡 PENDING</span>`;
-          }
+        processedApps.forEach(a => {
+          const s = String(a.status || '').toUpperCase();
+          const statusBadge = s === 'APPROVED'
+            ? `<span class="app-status-badge" style="background:rgba(16,185,129,0.15); color:#34d399; border:1px solid rgba(16,185,129,0.35);">🟢 APPROVED</span>`
+            : `<span class="app-status-badge" style="background:rgba(244,63,94,0.15); color:#fda4af; border:1px solid rgba(244,63,94,0.35);">🔴 DECLINED</span>`;
 
           tableHtml += `
             <tr>
-              <td style="color:var(--text-muted); font-size:0.8rem;">${escapeHtml(a.timestamp || '-')}</td>
-              <td style="font-family:monospace; font-size:0.8rem; color:#c084fc;">${escapeHtml(a.id)}</td>
-              <td><strong style="color:white;">${escapeHtml(a.name)}</strong></td>
-              <td><a href="mailto:${escapeHtml(a.email)}" style="color:#38bdf8; text-decoration:none;">${escapeHtml(a.email)}</a></td>
-              <td style="color:#34d399; font-weight:700;">${formatMoney(a.requestedPrincipal)}</td>
-              <td style="color:white; font-weight:700;">${a.approvedLimit ? formatMoney(a.approvedLimit) : '-'}</td>
-              <td>${statusBadge}</td>
-              <td style="color:var(--text-muted); font-size:0.8rem; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(a.notes || '')}">
+              <td data-label="Date" style="color:var(--text-muted); font-size:0.8rem;">${escapeHtml(a.timestamp || '-')}</td>
+              <td data-label="ID" style="font-family:monospace; font-size:0.8rem; color:#c084fc;">${escapeHtml(a.id)}</td>
+              <td data-label="Applicant"><strong style="color:white;">${escapeHtml(a.name)}</strong></td>
+              <td data-label="Email"><a href="mailto:${escapeHtml(a.email)}" style="color:#38bdf8; text-decoration:none;">${escapeHtml(a.email)}</a></td>
+              <td data-label="Requested" style="color:#34d399; font-weight:700;">${formatMoney(a.requestedPrincipal)}</td>
+              <td data-label="Approved Limit" style="color:white; font-weight:700;">${a.approvedLimit ? formatMoney(a.approvedLimit) : '-'}</td>
+              <td data-label="Status">${statusBadge}</td>
+              <td data-label="Notes" style="color:var(--text-muted); font-size:0.8rem; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(a.notes || '')}">
                 ${escapeHtml(a.notes || '-')}
               </td>
-              <td>
-                ${s === 'PENDING' ? `
-                  <button class="action-btn-sm btn-edit" onclick="handleApproveApplication('${escapeHtml(a.id)}', '${escapeHtml(a.name)}')" style="background:rgba(16,185,129,0.2); color:#6ee7b7; border-color:rgba(16,185,129,0.4);">
-                    ⚡ Approve
-                  </button>
-                ` : `<span style="color:var(--text-muted); font-size:0.75rem;">Processed</span>`}
+              <td data-label="Action">
+                <span style="color:var(--text-muted); font-size:0.75rem;">Processed</span>
               </td>
             </tr>
           `;
@@ -2142,15 +2544,16 @@
     }
 
     async function handleApproveApplication(appId, name) {
-      const limitInput = document.getElementById(`appLimit_${appId}`);
+      const cleanId = String(appId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+      const limitInput = document.getElementById(`appLimit_${cleanId}`);
       const approvedLimit = limitInput ? (parseFloat(limitInput.value) || 0) : 0;
 
       if (!confirm(`⚡ Approve application for "${name}" with a starting credit line of ${formatMoney(approvedLimit)}?\n\nThis will automatically:\n1. Mark application as APPROVED\n2. Create their master ledger tab\n3. Add to Dashboard CRM\n4. Dispatch their 48-hour password activation email`)) {
         return;
       }
 
-      const btn = document.getElementById(`btnApprove_${appId}`);
-      const statusBox = document.getElementById(`appActionStatus_${appId}`);
+      const btn = document.getElementById(`btnApprove_${cleanId}`);
+      const statusBox = document.getElementById(`appActionStatus_${cleanId}`);
       if (btn) {
         btn.disabled = true;
         btn.innerText = 'Creating account & sending invite...';
@@ -2216,10 +2619,11 @@
     }
 
     async function handleDeclineApplication(appId, name) {
+      const cleanId = String(appId || '').replace(/[^a-zA-Z0-9_-]/g, '');
       const reason = prompt(`Reason for declining application for "${name}" (optional):`, 'Did not meet underwriting criteria');
       if (reason === null) return; // User canceled
 
-      const statusBox = document.getElementById(`appActionStatus_${appId}`);
+      const statusBox = document.getElementById(`appActionStatus_${cleanId}`);
       if (statusBox) {
         statusBox.style.display = 'block';
         statusBox.style.background = 'rgba(239,68,68,0.15)';
@@ -2257,41 +2661,25 @@
     let myLoansState = [];
 
     async function loadMyLoansSection(forceRefresh = false) {
-      // 1. Initial local load
+      // 1. Initial local cache load (never fabricate fake $3,000 demo loans)
       try {
         const local = localStorage.getItem('bdc_my_loans_state');
         if (local) {
-          myLoansState = JSON.parse(local) || [];
+          const parsed = JSON.parse(local);
+          myLoansState = Array.isArray(parsed)
+            ? parsed.filter(l => l && !(typeof l.id === 'string' && l.id.startsWith('loan_sample')))
+            : [];
         }
-      } catch(e) {}
-
-      // Fallback demo/initial data if completely empty
-      if (!myLoansState || myLoansState.length === 0) {
-        myLoansState = [
-          {
-            id: 'loan_sample_1',
-            name: 'Personal Loan / Line',
-            principal: 3000.00,
-            balance: 1200.00,
-            monthlyPayment: 250.00,
-            dueDay: '15th',
-            apr: 0,
-            payMethod: 'Venmo / Cash App',
-            notes: '0% personal note payoff',
-            payments: [
-              { id: 'pmt_1', date: '2026-09-15', amount: 300.00, method: 'Cash App', notes: 'Monthly payment', balanceAfter: 1200.00 }
-            ]
-          }
-        ];
-        saveMyLoansLocal();
+      } catch(e) {
+        myLoansState = [];
       }
 
       renderMyLoansUI();
 
-      // 2. Fetch from backend in background
+      // 2. Fetch live records from backend
       try {
         const res = await fetchBankApi('my_loans');
-        if (res && res.success && Array.isArray(res.loans) && res.loans.length > 0) {
+        if (res && res.success && Array.isArray(res.loans)) {
           myLoansState = res.loans;
           saveMyLoansLocal();
           renderMyLoansUI();
@@ -2404,16 +2792,16 @@
 
           <!-- Actions Footer -->
           <div style="display:flex; gap:8px; align-items:center; border-top:1px solid rgba(255,255,255,0.05); padding-top:12px; margin-top:6px;">
-            <button class="btn-primary" onclick="openLogPaymentModal('${loan.id}')" style="flex:1; padding:8px 12px; font-size:0.82rem; background:linear-gradient(135deg, #10b981, #059669);">
+            <button type="button" class="btn-primary" data-action="myloan-pay" data-loan-id="${escapeHtml(loan.id)}" style="flex:1; padding:8px 12px; font-size:0.82rem; background:linear-gradient(135deg, #10b981, #059669);">
               💰 Log Payment
             </button>
-            <button class="action-btn-sm btn-edit" onclick="openLoanLedgerModal('${loan.id}')" style="padding:8px 12px; font-size:0.82rem;">
+            <button type="button" class="action-btn-sm btn-edit" data-action="myloan-ledger" data-loan-id="${escapeHtml(loan.id)}" style="padding:8px 12px; font-size:0.82rem;">
               📝 Ledger (${(loan.payments || []).length})
             </button>
-            <button class="action-btn-sm btn-edit" onclick="openEditLoanModal('${loan.id}')" title="Edit Terms" style="padding:8px 10px;">
+            <button type="button" class="action-btn-sm btn-edit" data-action="myloan-edit" data-loan-id="${escapeHtml(loan.id)}" title="Edit Terms" style="padding:8px 10px;">
               ✏️
             </button>
-            <button class="action-btn-sm btn-del" onclick="deleteLoan('${loan.id}')" title="Delete Loan" style="padding:8px 10px;">
+            <button type="button" class="action-btn-sm btn-del" data-action="myloan-delete" data-loan-id="${escapeHtml(loan.id)}" title="Delete Loan" style="padding:8px 10px;">
               🗑️
             </button>
           </div>
@@ -2439,20 +2827,21 @@
     function parseDueCountdown(dueDayStr) {
       if (!dueDayStr) return { text: 'Flexible Due', bg: 'rgba(255,255,255,0.05)', color: '#94a3b8', border: 'rgba(255,255,255,0.1)' };
       const match = String(dueDayStr).match(/\d+/);
-      if (!match) return { text: dueDayStr, bg: 'rgba(59,130,246,0.15)', color: '#93c5fd', border: 'rgba(59,130,246,0.3)' };
+      if (!match) return { text: escapeHtml(dueDayStr), bg: 'rgba(59,130,246,0.15)', color: '#93c5fd', border: 'rgba(59,130,246,0.3)' };
 
       const day = parseInt(match[0], 10);
+      const ord = formatOrdinal(day);
       const today = new Date().getDate();
 
       if (day === today) {
-        return { text: `🚨 Due Today (${day}th)`, bg: 'rgba(239,68,68,0.2)', color: '#fca5a5', border: 'rgba(239,68,68,0.4)' };
+        return { text: `🚨 Due Today (${ord})`, bg: 'rgba(239,68,68,0.2)', color: '#fca5a5', border: 'rgba(239,68,68,0.4)' };
       } else if (day > today && day - today <= 7) {
-        return { text: `⏱️ Due in ${day - today}d (${day}th)`, bg: 'rgba(245,158,11,0.2)', color: '#fde68a', border: 'rgba(245,158,11,0.4)' };
+        return { text: `⏱️ Due in ${day - today}d (${ord})`, bg: 'rgba(245,158,11,0.2)', color: '#fde68a', border: 'rgba(245,158,11,0.4)' };
       } else if (day > today) {
-        return { text: `📅 Due ${day}th (${day - today}d)`, bg: 'rgba(59,130,246,0.15)', color: '#93c5fd', border: 'rgba(59,130,246,0.3)' };
+        return { text: `📅 Due ${ord} (${day - today}d)`, bg: 'rgba(59,130,246,0.15)', color: '#93c5fd', border: 'rgba(59,130,246,0.3)' };
       } else {
         const inDays = (30 - today) + day;
-        return { text: `📅 Due ${day}th (${inDays}d)`, bg: 'rgba(59,130,246,0.15)', color: '#93c5fd', border: 'rgba(59,130,246,0.3)' };
+        return { text: `📅 Due ${ord} (${inDays}d)`, bg: 'rgba(59,130,246,0.15)', color: '#93c5fd', border: 'rgba(59,130,246,0.3)' };
       }
     }
 
@@ -2595,13 +2984,16 @@
       if (!loan) return;
 
       const currentBal = Number(loan.balance) || 0;
-      const newBal = Math.max(0, currentBal - amount);
+      const appliedAmount = Math.min(currentBal, amount);
+      const newBal = Math.max(0, Math.round((currentBal - amount) * 100) / 100);
       loan.balance = newBal;
 
+      const tempPmtId = 'pmt_' + Date.now();
       const pmtObj = {
-        id: 'pmt_' + new Date().getTime(),
+        id: tempPmtId,
         date: date,
         amount: amount,
+        appliedAmount: appliedAmount,
         method: method,
         notes: notes,
         balanceAfter: newBal
@@ -2614,15 +3006,39 @@
       renderMyLoansUI();
       closeMyLoanPaymentModal();
 
-      // Backend sync
-      fetchBankApi('my_loans', {
-        action: 'log_payment',
-        loanId: loanId,
-        date: date,
-        amount: amount,
-        method: method,
-        notes: notes
-      }).catch(() => {});
+      // Sync with backend and reconcile server-created payment id & appliedAmount
+      try {
+        const res = await fetchBankApi('my_loans', {
+          action: 'log_payment',
+          loanId: loanId,
+          date: date,
+          amount: amount,
+          method: method,
+          notes: notes
+        });
+        if (res && res.success) {
+          if (Array.isArray(res.loans)) {
+            myLoansState = res.loans;
+          } else {
+            const serverId = (res.payment && res.payment.id) || res.paymentId || res.id;
+            if (serverId) pmtObj.id = serverId;
+            if (res.payment && res.payment.appliedAmount !== undefined) {
+              pmtObj.appliedAmount = Number(res.payment.appliedAmount);
+            }
+            if (res.payment && res.payment.balanceAfter !== undefined) {
+              pmtObj.balanceAfter = Number(res.payment.balanceAfter);
+              loan.balance = Number(res.payment.balanceAfter);
+            }
+          }
+          saveMyLoansLocal();
+          renderMyLoansUI();
+          if (currentLedgerLoanId === loanId) {
+            openLoanLedgerModal(loanId);
+          }
+        }
+      } catch (err) {
+        console.warn('MyLoans payment sync failed:', err);
+      }
     }
 
     let currentLedgerLoanId = null;
@@ -2663,13 +3079,13 @@
         payments.forEach(p => {
           html += `
             <tr>
-              <td>${p.date}</td>
-              <td style="color:#34d399; font-weight:700;">-${formatMoney(p.amount)}</td>
-              <td><span style="font-size:0.75rem; background:rgba(255,255,255,0.06); padding:2px 6px; border-radius:4px;">${escapeHtml(p.method || 'Cash App')}</span></td>
-              <td style="color:var(--text-muted); font-size:0.8rem;">${escapeHtml(p.notes || '-')}</td>
-              <td style="font-weight:700; color:white;">${formatMoney(p.balanceAfter !== undefined ? p.balanceAfter : bal)}</td>
-              <td>
-                <button class="action-btn-sm btn-del" onclick="deleteLoggedPayment('${loan.id}', '${p.id}')" title="Delete & Restore Balance">🗑️</button>
+              <td data-label="Date">${escapeHtml(p.date)}</td>
+              <td data-label="Amount" style="color:#34d399; font-weight:700;">-${formatMoney(p.amount)}</td>
+              <td data-label="Method"><span style="font-size:0.75rem; background:rgba(255,255,255,0.06); padding:2px 6px; border-radius:4px;">${escapeHtml(p.method || 'Cash App')}</span></td>
+              <td data-label="Notes" style="color:var(--text-muted); font-size:0.8rem;">${escapeHtml(p.notes || '-')}</td>
+              <td data-label="Balance After" style="font-weight:700; color:white;">${formatMoney(p.balanceAfter !== undefined ? p.balanceAfter : bal)}</td>
+              <td data-label="Action">
+                <button type="button" class="action-btn-sm btn-del" data-action="myloan-del-pmt" data-loan-id="${escapeHtml(loan.id)}" data-payment-id="${escapeHtml(p.id)}" title="Delete &amp; Restore Balance">🗑️</button>
               </td>
             </tr>
           `;
@@ -2700,7 +3116,10 @@
       if (pmtIdx === -1) return;
 
       const pmt = loan.payments[pmtIdx];
-      loan.balance = (Number(loan.balance) || 0) + Number(pmt.amount);
+      const restoreAmt = (pmt.appliedAmount !== undefined && pmt.appliedAmount !== null)
+        ? Number(pmt.appliedAmount)
+        : Number(pmt.amount);
+      loan.balance = Math.round(((Number(loan.balance) || 0) + restoreAmt) * 100) / 100;
       loan.payments.splice(pmtIdx, 1);
 
       saveMyLoansLocal();
@@ -2708,11 +3127,19 @@
       openLoanLedgerModal(loanId);
 
       // Sync backend
-      fetchBankApi('my_loans', {
-        action: 'delete_payment',
-        loanId: loanId,
-        paymentId: paymentId
-      }).catch(() => {});
+      try {
+        const res = await fetchBankApi('my_loans', {
+          action: 'delete_payment',
+          loanId: loanId,
+          paymentId: paymentId
+        });
+        if (res && res.success && Array.isArray(res.loans)) {
+          myLoansState = res.loans;
+          saveMyLoansLocal();
+          renderMyLoansUI();
+          openLoanLedgerModal(loanId);
+        }
+      } catch (err) {}
     }
 
     async function deleteLoan(loanId) {
@@ -2732,49 +3159,15 @@
       }).catch(() => {});
     }
 
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>'"]/g, tag => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        "'": '&#39;',
-        '"': '&quot;'
-      }[tag] || tag));
-    }
-
-    function toggleAddTxForm() {
-      const box = document.getElementById('quickAddTxBox');
-      box.style.display = (box.style.display === 'none') ? 'block' : 'none';
-      if (!document.getElementById('newTxDate').value) {
-        document.getElementById('newTxDate').value = new Date().toISOString().split('T')[0];
-      }
-    }
-
     function getStatusBadge(status) {
       const s = String(status || 'INVITED').toUpperCase();
       if (s === 'ACTIVE') {
         return `<span style="background:rgba(16,185,129,0.15); color:#34d399; border:1px solid rgba(16,185,129,0.35); padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:700;">🟢 ACTIVE</span>`;
       } else if (s === 'EXPIRED') {
-        return `<span style="background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid rgba(239,68,68,0.35); padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:700;">🔴 EXPIRED</span>`;
+        return `<span style="background:rgba(244,63,94,0.15); color:#fda4af; border:1px solid rgba(244,63,94,0.35); padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:700;">🔴 EXPIRED</span>`;
       } else {
-        return `<span style="background:rgba(245,158,11,0.15); color:#fbbf24; border:1px solid rgba(245,158,11,0.35); padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:700;">🟡 INVITED</span>`;
+        return `<span style="background:rgba(251,191,36,0.15); color:#fbbf24; border:1px solid rgba(251,191,36,0.35); padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:700;">🟡 INVITED</span>`;
       }
-    }
-
-    function renderInterestToggle(clientName, isEnabled) {
-      const cleanId = 'tog_' + clientName.replace(/[^a-zA-Z0-9]/g, '_');
-      const checked = (isEnabled !== false);
-      return `
-        <div style="display:inline-flex; align-items:center; gap:8px;">
-          <label class="switch" title="Toggle 27.90% APR Monthly Interest">
-            <input type="checkbox" id="${cleanId}" ${checked ? 'checked' : ''} onchange="toggleClientInterest('${clientName}', this.checked, this)">
-            <span class="slider"></span>
-          </label>
-          <span id="label_${cleanId}" style="font-size:0.75rem; font-weight:700; color:${checked ? '#34d399' : '#94a3b8'}; width:28px;">
-            ${checked ? 'ON' : 'OFF'}
-          </span>
-        </div>
-      `;
     }
 
     async function toggleClientInterest(clientName, isEnabled, element) {
@@ -2826,8 +3219,8 @@
       container.innerHTML = `
         <div style="background:rgba(15,23,42,0.8); border:1px solid var(--border-color); padding:6px 12px; border-radius:10px; display:inline-flex; align-items:center; gap:8px; font-size:0.82rem;">
           <span style="color:var(--text-muted); font-weight:600;">27.90% APR:</span>
-          <label class="switch" title="Toggle 27.90% APR Interest for ${clientName}">
-            <input type="checkbox" id="${cleanId}" ${checked ? 'checked' : ''} onchange="toggleClientInterest('${clientName}', this.checked, this)">
+          <label class="switch" title="Toggle 27.90% APR Interest for ${escapeHtml(clientName)}">
+            <input type="checkbox" id="${cleanId}" data-action="toggle-interest" data-client="${escapeHtml(clientName)}" ${checked ? 'checked' : ''}>
             <span class="slider"></span>
           </label>
           <span id="label_${cleanId}" style="font-weight:700; color:${checked ? '#34d399' : '#94a3b8'};">
@@ -2881,6 +3274,7 @@
         if (select) select.value = activeBorrowerName;
 
         renderBorrowerRail();
+        renderBillingCycleHealthBar();
         updateActiveBorrowerHeader();
         loadDetailedLedger();
       } catch(e) {
@@ -2910,21 +3304,28 @@
       railList.innerHTML = filtered.map(b => {
         const isActive = b.name === activeBorrowerName;
         const bal = Number(b.balance) || 0;
-        const balText = bal <= 0 ? 'Paid Off' : formatMoney(bal);
-        const balColor = bal <= 0 ? '#34d399' : '#f8fafc';
+        const balDisp = formatBalanceDisplay(bal);
+        const balText = balDisp.isZero ? 'Paid Off' : balDisp.text;
+        const balColor = (balDisp.isCredit || balDisp.isZero) ? '#10b981' : '#f8fafc';
         const initial = String(b.name || '?').trim().charAt(0).toUpperCase();
         const aprText = (b.interestEnabled !== false) ? '27.9% APR' : '0% APR';
-        const safeNameAttr = escapeHtml(b.name).replace(/'/g, '&#39;');
+        const cycleStatus = getBorrowerCycleStatus(b);
+        const dotCls = cycleStatus === 'paid' ? 'rail-dot-paid' : (cycleStatus === 'overdue' ? 'rail-dot-overdue' : 'rail-dot-due');
+        const dotTitle = cycleStatus === 'paid' ? 'Paid This Cycle' : (cycleStatus === 'overdue' ? 'Overdue Past 11th' : 'Due Before 11th');
+
         return `
-          <button type="button" class="borrower-rail-item ${isActive ? 'active' : ''}" onclick="selectBorrowerFromRail('${safeNameAttr}')">
+          <button type="button" class="borrower-rail-item ${isActive ? 'active' : ''}" data-action="select-borrower" data-client="${escapeHtml(b.name)}">
             <div style="display:flex; align-items:center; gap:10px; min-width:0;">
               <div class="rail-avatar">${escapeHtml(initial)}</div>
               <div style="min-width:0;">
-                <div style="font-weight:700; font-size:0.86rem; color:white; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(b.name)}</div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span class="rail-status-dot ${dotCls}" title="${dotTitle}"></span>
+                  <span style="font-weight:700; font-size:0.86rem; color:white; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(b.name)}</span>
+                </div>
                 <div style="font-size:0.72rem; color:var(--text-muted);">${aprText}</div>
               </div>
             </div>
-            <div style="font-family:var(--font-heading); font-weight:700; font-size:0.84rem; color:${balColor}; white-space:nowrap; font-variant-numeric:tabular-nums;">${balText}</div>
+            <div style="font-family:var(--font-heading); font-weight:700; font-size:0.84rem; color:${balColor}; white-space:nowrap; font-variant-numeric:tabular-nums;">${escapeHtml(balText)}</div>
           </button>
         `;
       }).join('');
@@ -3186,7 +3587,7 @@
         : (borrowerObj ? (Number(borrowerObj.balance) || 0) : 0);
       const lastDate = (txs && txs.length > 0) ? formatLedgerDate(txs[txs.length - 1].date) : '—';
 
-      if (balEl) balEl.innerText = formatMoney(currentBal);
+      if (balEl) balEl.innerHTML = formatBalanceDisplay(currentBal).html;
       if (paidEl) paidEl.innerText = formatMoney(totalPaid);
       if (chargedEl) chargedEl.innerText = formatMoney(totalCharged);
       if (lastEl) lastEl.innerText = lastDate;
@@ -3246,24 +3647,24 @@
         return;
       }
 
-      const safeClientAttr = escapeHtml(client).replace(/'/g, '&#39;');
       let html = '';
       filtered.forEach(tx => {
         const isPay = tx.type === 'Payment';
         const typeColor = isPay ? '#34d399' : '#fb7185';
         const displayAmt = isPay ? `-${formatMoney(tx.amount)}` : `+${formatMoney(tx.amount)}`;
+        const runBalDisp = formatBalanceDisplay(tx.balance);
         html += `
           <tr>
-            <td style="color:var(--text-muted); font-size:0.78rem; white-space:nowrap;">#${tx.rowIndex}</td>
-            <td class="tx-date-nowrap">${escapeHtml(formatLedgerDate(tx.date))}</td>
-            <td style="white-space:nowrap;">${getTxBadgeHtml(tx.type)}</td>
-            <td><strong style="color:white;">${escapeHtml(tx.description)}</strong></td>
-            <td style="text-align:right; white-space:nowrap; font-family:var(--font-heading); font-weight:700; color:${typeColor}; font-variant-numeric:tabular-nums;">${displayAmt}</td>
-            <td style="text-align:right; white-space:nowrap; font-family:var(--font-heading); font-weight:700; color:white; font-variant-numeric:tabular-nums;">${formatMoney(tx.balance)}</td>
-            <td style="text-align:right; white-space:nowrap;">
+            <td data-label="Row" style="color:var(--text-muted); font-size:0.78rem; white-space:nowrap;">#${escapeHtml(tx.rowIndex)}</td>
+            <td data-label="Date" class="tx-date-nowrap">${escapeHtml(formatLedgerDate(tx.date))}</td>
+            <td data-label="Type" style="white-space:nowrap;">${getTxBadgeHtml(tx.type)}</td>
+            <td data-label="Description"><strong style="color:white;">${escapeHtml(tx.description)}</strong></td>
+            <td data-label="Amount" style="text-align:right; white-space:nowrap; font-family:var(--font-heading); font-weight:700; color:${typeColor}; font-variant-numeric:tabular-nums;">${escapeHtml(displayAmt)}</td>
+            <td data-label="Running Bal." style="text-align:right; white-space:nowrap; font-family:var(--font-heading); font-weight:700; font-variant-numeric:tabular-nums;">${runBalDisp.html}</td>
+            <td data-label="Actions" style="text-align:right; white-space:nowrap;">
               <div style="display:inline-flex; gap:6px;">
-                <button class="action-btn-sm btn-edit" onclick="openEditModal(${tx.rowIndex}, '${escapeHtml(tx.date)}', '${escapeHtml(tx.type)}', '${encodeURIComponent(tx.description)}', ${tx.amount})" title="Edit Transaction">✏️</button>
-                <button class="action-btn-sm btn-del" onclick="confirmDeleteTx('${safeClientAttr}', ${tx.rowIndex})" title="Delete Transaction">🗑️</button>
+                <button type="button" class="action-btn-sm btn-edit" data-action="edit-tx" data-row-index="${escapeHtml(tx.rowIndex)}" title="Edit Transaction">✏️</button>
+                <button type="button" class="action-btn-sm btn-del" data-action="delete-tx" data-client="${escapeHtml(client)}" data-row-index="${escapeHtml(tx.rowIndex)}" title="Delete Transaction">🗑️</button>
               </div>
             </td>
           </tr>
@@ -3403,45 +3804,6 @@
         }
       } catch(err) {
         alert('❌ Error deleting transaction.');
-      }
-    }
-
-    async function submitNewTransaction(e) {
-      e.preventDefault();
-      const client = document.getElementById('ledgerClientSelect').value;
-      const date = document.getElementById('newTxDate').value;
-      const type = document.getElementById('newTxType').value;
-      const amount = document.getElementById('newTxAmount').value;
-      const desc = document.getElementById('newTxDesc').value;
-      const status = document.getElementById('addTxStatus');
-
-      status.style.display = 'block';
-      status.style.color = '#34d399';
-      status.innerText = '⏳ Posting to ledger and recalculating...';
-
-      try {
-        const res = await fetchBankApi('add_transaction', {
-          client: client,
-          type: type,
-          amount: amount,
-          description: desc,
-          date: date
-        });
-
-        if (res && res.success) {
-          status.innerText = '✅ Transaction posted successfully!';
-          document.getElementById('newTxAmount').value = '';
-          document.getElementById('newTxDesc').value = '';
-          setTimeout(() => { status.style.display = 'none'; }, 3000);
-          loadDetailedLedger();
-          loadDashboard();
-        } else {
-          status.style.color = '#fb7185';
-          status.innerText = `❌ ${res ? res.message : 'Error posting transaction'}`;
-        }
-      } catch(err) {
-        status.style.color = '#fb7185';
-        status.innerText = '❌ Failed to post transaction.';
       }
     }
 
@@ -3713,9 +4075,6 @@
         email: user.email || "Executive Session Active",
         photoURL: user.photoURL || ""
       };
-      try {
-        sessionStorage.setItem('bdc_admin_auth', JSON.stringify(userObj));
-      } catch(e) {}
 
       document.getElementById('loginCard').style.display = 'none';
       document.getElementById('dashboardView').style.display = 'block';
@@ -3744,55 +4103,48 @@
       }
     }
 
-    // Auto-restore active session if already logged in
-    document.addEventListener('DOMContentLoaded', () => {
-      try {
-        const savedAuth = sessionStorage.getItem('bdc_admin_auth');
-        if (savedAuth) {
-          const user = JSON.parse(savedAuth);
-          if (user && (user.email || user.displayName)) {
-            unlockDashboard(user);
-          }
-        }
-      } catch(e) {}
-    });
-
     function showAuthError(msg) {
       const status = document.getElementById('authStatus');
       status.style.display = 'block';
-      status.style.background = 'rgba(239, 68, 68, 0.15)';
-      status.style.border = '1px solid rgba(239, 68, 68, 0.3)';
-      status.style.color = '#fca5a5';
+      status.style.background = 'rgba(244, 63, 94, 0.15)';
+      status.style.border = '1px solid rgba(244, 63, 94, 0.3)';
+      status.style.color = '#fda4af';
       status.innerText = msg;
     }
 
     async function loadDashboard() {
       // 1. Fetch Analytics
       const analytics = await fetchBankApi('analytics');
-      if (analytics) {
+      if (analytics && !analytics.error) {
         document.getElementById('statTotalDebt').innerText = formatMoney(analytics.totalDebt || 0);
         document.getElementById('statTotalClients').innerText = analytics.totalClients || 0;
       }
 
-      // 2. Fetch Clients into selector
-      const clients = await fetchBankApi('clients') || ['Crystal'];
+      // 2. Fetch live clients into selector (no hardcoded fallback)
+      const clientsRes = await fetchBankApi('clients');
+      const clients = Array.isArray(clientsRes) ? clientsRes : [];
+      window.cachedClientsList = clients;
       const select = document.getElementById('ledgerClientSelect');
-      select.innerHTML = '';
-      clients.forEach(c => {
-        const opt = document.createElement('option');
-        opt.value = c;
-        opt.innerText = c;
-        select.appendChild(opt);
-      });
-      if (activeBorrowerName && clients.includes(activeBorrowerName)) {
-        select.value = activeBorrowerName;
-      } else if (!activeBorrowerName && clients.length > 0) {
-        activeBorrowerName = clients[0];
-        select.value = activeBorrowerName;
+      if (select) {
+        select.innerHTML = '';
+        clients.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c;
+          opt.innerText = c;
+          select.appendChild(opt);
+        });
+        if (activeBorrowerName && clients.includes(activeBorrowerName)) {
+          select.value = activeBorrowerName;
+        } else if (!activeBorrowerName && clients.length > 0) {
+          activeBorrowerName = clients[0];
+          select.value = activeBorrowerName;
+        }
       }
 
-      // 3. Fetch Activity
-      const activity = await fetchBankApi('activity') || [];
+      // 3. Fetch Activity (strictly HTML-escaped)
+      const activityRes = await fetchBankApi('activity');
+      const activity = Array.isArray(activityRes) ? activityRes : [];
+      cachedActivity = activity;
       const actContainer = document.getElementById('adminActivityList');
       if (activity.length === 0) {
         actContainer.innerHTML = '<div style="color:var(--text-muted); text-align:center; padding:10px;">No recent activity.</div>';
@@ -3800,12 +4152,12 @@
         let html = '';
         activity.forEach(a => {
           html += `
-            <div style="padding:10px; border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between;">
-              <div>
-                <strong style="color:white;">${a.client}</strong> &bull; ${a.description}
-                <div style="font-size:0.75rem; color:var(--text-muted);">${a.date} &bull; By ${a.manager}</div>
+            <div style="padding:10px; border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between; gap:10px;">
+              <div style="min-width:0;">
+                <strong style="color:white;">${escapeHtml(a.client)}</strong> &bull; ${escapeHtml(a.description)}
+                <div style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(a.date)} &bull; By ${escapeHtml(a.manager || 'Admin')}</div>
               </div>
-              <div style="font-weight:700; color:${a.type==='Payment'?'#34d399':'#fb7185'}">
+              <div style="font-weight:700; white-space:nowrap; color:${a.type==='Payment'?'#34d399':'#fb7185'}">
                 ${a.type==='Payment'?'-':'+'}${formatMoney(a.amount)}
               </div>
             </div>
@@ -3813,6 +4165,9 @@
         });
         actContainer.innerHTML = html;
       }
+
+      renderBillingCycleHealthBar();
+      renderBorrowerRail();
 
       // 4. Update Pending Badges and Alerts
       loadPaymentNoticesList();
@@ -3871,7 +4226,7 @@
               </div>
               <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
                 <span style="color:var(--text-muted); font-size:0.8rem;">Due Day</span>
-                <span style="color:white; font-size:0.85rem; font-weight:600;">Day ${r.dueDay} of each month</span>
+                <span style="color:white; font-size:0.85rem; font-weight:600;">${escapeHtml(formatOrdinal(r.dueDay))} of each month</span>
               </div>
               <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
                 <span style="color:var(--text-muted); font-size:0.8rem;">Type</span>
@@ -3879,21 +4234,24 @@
               </div>
               <div style="display:flex; justify-content:space-between;">
                 <span style="color:var(--text-muted); font-size:0.8rem;">Last Billed</span>
-                <span style="color:${r.lastBilledDate ? '#93c5fd' : 'var(--text-muted)'}; font-size:0.8rem;">${r.lastBilledDate || 'Not billed yet'}</span>
+                <span style="color:${r.lastBilledDate ? '#93c5fd' : 'var(--text-muted)'}; font-size:0.8rem;">${escapeHtml(r.lastBilledDate || 'Not billed yet')}</span>
               </div>
             </div>
 
             ${r.notes ? `<div style="font-size:0.8rem; color:var(--text-muted); font-style:italic; margin-bottom:14px;">"${escapeHtml(r.notes)}"</div>` : ''}
 
-            <div style="display:flex; gap:8px; justify-content:space-between;">
-              <button class="action-btn-sm btn-primary" onclick="billNowRecurringRule('${r.id}', '${escapeHtml(r.clientName)}', ${r.amount})" style="padding:7px 12px; font-size:0.8rem; background:linear-gradient(135deg, #10b981, #059669);">
+            <div style="display:flex; gap:8px; justify-content:space-between; flex-wrap:wrap;">
+              <button type="button" class="action-btn-sm btn-primary" data-action="rec-bill-now" data-id="${escapeHtml(r.id)}" style="padding:7px 12px; font-size:0.8rem; background:linear-gradient(135deg, #10b981, #059669);">
                 ⚡ Bill Now
               </button>
               <div style="display:flex; gap:6px;">
-                <button class="action-btn-sm btn-edit" onclick="toggleRecurringRule('${r.id}', '${r.status}')" style="padding:7px 10px; font-size:0.8rem;">
+                <button type="button" class="action-btn-sm btn-edit" data-action="rec-edit" data-id="${escapeHtml(r.id)}" title="Edit Recurring Bill" style="padding:7px 10px; font-size:0.8rem;">
+                  ✏️ Edit
+                </button>
+                <button type="button" class="action-btn-sm btn-edit" data-action="rec-toggle" data-id="${escapeHtml(r.id)}" style="padding:7px 10px; font-size:0.8rem;">
                   ${isPaused ? '▶️ Resume' : '⏸️ Pause'}
                 </button>
-                <button class="action-btn-sm btn-del" onclick="deleteRecurringRule('${r.id}', '${escapeHtml(r.title)}')" style="padding:7px 10px; font-size:0.8rem;">
+                <button type="button" class="action-btn-sm btn-del" data-action="rec-delete" data-id="${escapeHtml(r.id)}" title="Delete Recurring Bill" style="padding:7px 10px; font-size:0.8rem;">
                   🗑️
                 </button>
               </div>
@@ -3905,22 +4263,18 @@
       container.innerHTML = html;
     }
 
-    function openAddRecurringModal() {
-      document.getElementById('recRuleId').value = '';
-      document.getElementById('recBillTitle').value = '';
-      document.getElementById('recAmount').value = '';
-      document.getElementById('recDueDay').value = '1';
-      document.getElementById('recCategory').value = 'Bill / Expense';
-      document.getElementById('recStatus').value = 'ACTIVE';
-      document.getElementById('recNotes').value = '';
-      document.getElementById('recModalStatus').style.display = 'none';
-
+    function populateRecurringClientsSelect(selectedName) {
       const select = document.getElementById('recClientSelect');
+      if (!select) return;
       select.innerHTML = '';
       const clientNames = (cachedBorrowers && cachedBorrowers.length > 0)
         ? cachedBorrowers.map(b => b.name)
         : (window.cachedClientsList || []);
-      
+
+      if (selectedName && !clientNames.includes(selectedName)) {
+        clientNames.unshift(selectedName);
+      }
+
       if (clientNames.length === 0) {
         const opt = document.createElement('option');
         opt.value = '';
@@ -3934,7 +4288,36 @@
           select.appendChild(opt);
         });
       }
+      if (selectedName) select.value = selectedName;
+    }
 
+    function openAddRecurringModal() {
+      document.getElementById('recurringModalTitle').innerText = '🔁 Schedule Recurring Bill';
+      document.getElementById('recRuleId').value = '';
+      document.getElementById('recBillTitle').value = '';
+      document.getElementById('recAmount').value = '';
+      document.getElementById('recDueDay').value = '1';
+      document.getElementById('recCategory').value = 'Bill / Expense';
+      document.getElementById('recStatus').value = 'ACTIVE';
+      document.getElementById('recNotes').value = '';
+      document.getElementById('recModalStatus').style.display = 'none';
+      populateRecurringClientsSelect('');
+      document.getElementById('recurringModal').style.display = 'flex';
+    }
+
+    function openEditRecurringModal(ruleId) {
+      const rule = (cachedRecurringRules || []).find(r => String(r.id) === String(ruleId));
+      if (!rule) return;
+      document.getElementById('recurringModalTitle').innerText = '✏️ Edit Recurring Bill';
+      document.getElementById('recRuleId').value = rule.id;
+      document.getElementById('recBillTitle').value = rule.title || '';
+      document.getElementById('recAmount').value = rule.amount || '';
+      document.getElementById('recDueDay').value = rule.dueDay || '1';
+      document.getElementById('recCategory').value = rule.category || 'Bill / Expense';
+      document.getElementById('recStatus').value = (rule.status || 'ACTIVE').toUpperCase();
+      document.getElementById('recNotes').value = rule.notes || '';
+      document.getElementById('recModalStatus').style.display = 'none';
+      populateRecurringClientsSelect(rule.clientName || '');
       document.getElementById('recurringModal').style.display = 'flex';
     }
 
@@ -4063,6 +4446,66 @@
         alert(`❌ ${res ? res.message : 'Error sending password reset link.'}`);
       }
     }
+
+    // =========================================================================
+    // CENTRALIZED data-* EVENT DELEGATION (ZERO INLINE TEMPLATE HANDLERS)
+    // =========================================================================
+    document.addEventListener('click', (e) => {
+      const target = e.target.closest('[data-action]');
+      if (!target) return;
+      const action = target.dataset.action;
+
+      if (action === 'select-borrower') {
+        selectBorrowerFromRail(target.dataset.client || '');
+      } else if (action === 'remind-borrower') {
+        sendSingleBorrowerReminder(target.dataset.client || '', target);
+      } else if (action === 'approve-payment') {
+        handleApprovePaymentNotice(target.dataset.id || '');
+      } else if (action === 'decline-payment') {
+        handleDeclinePaymentNotice(target.dataset.id || '');
+      } else if (action === 'delete-payment') {
+        handleDeletePaymentNotice(target.dataset.id || '');
+      } else if (action === 'approve-app') {
+        handleApproveApplication(target.dataset.id || '', target.dataset.name || '');
+      } else if (action === 'decline-app') {
+        handleDeclineApplication(target.dataset.id || '', target.dataset.name || '');
+      } else if (action === 'myloan-pay') {
+        openLogPaymentModal(target.dataset.loanId || '');
+      } else if (action === 'myloan-ledger') {
+        openLoanLedgerModal(target.dataset.loanId || '');
+      } else if (action === 'myloan-edit') {
+        openEditLoanModal(target.dataset.loanId || '');
+      } else if (action === 'myloan-delete') {
+        deleteLoan(target.dataset.loanId || '');
+      } else if (action === 'myloan-del-pmt') {
+        deleteLoggedPayment(target.dataset.loanId || '', target.dataset.paymentId || '');
+      } else if (action === 'edit-tx') {
+        const rowIdx = parseInt(target.dataset.rowIndex, 10);
+        const tx = (cachedLedgerTxs || []).find(t => Number(t.rowIndex) === rowIdx);
+        if (tx) {
+          openEditModal(tx.rowIndex, tx.date || '', tx.type || 'Loan', encodeURIComponent(tx.description || ''), tx.amount || 0);
+        }
+      } else if (action === 'delete-tx') {
+        confirmDeleteTx(target.dataset.client || '', parseInt(target.dataset.rowIndex, 10));
+      } else if (action === 'rec-bill-now') {
+        const r = (cachedRecurringRules || []).find(x => String(x.id) === String(target.dataset.id));
+        if (r) billNowRecurringRule(r.id, r.clientName, r.amount);
+      } else if (action === 'rec-edit') {
+        openEditRecurringModal(target.dataset.id || '');
+      } else if (action === 'rec-toggle') {
+        const r = (cachedRecurringRules || []).find(x => String(x.id) === String(target.dataset.id));
+        if (r) toggleRecurringRule(r.id, r.status);
+      } else if (action === 'rec-delete') {
+        const r = (cachedRecurringRules || []).find(x => String(x.id) === String(target.dataset.id));
+        if (r) deleteRecurringRule(r.id, r.title);
+      }
+    });
+
+    document.addEventListener('change', (e) => {
+      const target = e.target.closest('[data-action="toggle-interest"]');
+      if (!target) return;
+      toggleClientInterest(target.dataset.client || '', target.checked, target);
+    });
   </script>
 </body>
 </html>

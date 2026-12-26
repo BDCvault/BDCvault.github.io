@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bdc-vault-v4.21.0';
+const CACHE_NAME = 'bdc-vault-v5.0.0';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -12,18 +12,14 @@ const ASSETS_TO_CACHE = [
   './app.js',
   './pwa.js',
   './icon.svg',
-  './manifest.json',
-  './version.json'
+  './manifest.json'
 ];
 
 // Install Event
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      console.log('[Service Worker] Caching app shell...');
-      return cache.addAll(ASSETS_TO_CACHE);
-    })
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
   );
 });
 
@@ -34,60 +30,65 @@ self.addEventListener('message', (event) => {
   }
 });
 
-// Activate Event
+// Activate Event: purge all obsolete caches immediately
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keyList) => {
-      return Promise.all(
-        keyList.map((key) => {
-          if (key !== CACHE_NAME) {
-            console.log('[Service Worker] Purging obsolete cache:', key);
-            return caches.delete(key);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
+    caches.keys()
+      .then((keyList) => Promise.all(
+        keyList.map((key) => (key !== CACHE_NAME ? caches.delete(key) : Promise.resolve()))
+      ))
+      .then(() => self.clients.claim())
   );
 });
 
-// Fetch Event (Network First for API, Cache First for Static Assets)
+// Fetch Event: Never cache version.json; Network-First for HTML/JS/CSS; Cache-First for icons/manifest
 self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+
   const url = new URL(event.request.url);
 
-  // Bypass cache for external APIs & Google Apps Script
-  if (url.origin.includes('google.com') || url.origin.includes('googleapis.com') || url.origin.includes('firebase')) {
+  // Bypass all external origins (Google Apps Script, Firebase, Fonts, CDNs)
+  if (url.origin !== self.location.origin) {
     return;
   }
 
-  const isDynamicShell =
-    event.request.mode === 'navigate' ||
-    url.pathname.endsWith('.html') ||
-    url.pathname.endsWith('version.json') ||
-    url.pathname.endsWith('pwa.js') ||
-    url.pathname.endsWith('app.js');
+  // NEVER cache version.json (prevents ?t= cache bloat and guarantees fresh version checks)
+  if (url.pathname.endsWith('/version.json') || url.pathname === 'version.json') {
+    event.respondWith(fetch(event.request, { cache: 'no-store' }));
+    return;
+  }
 
-  if (isDynamicShell) {
-    // Network-First for HTML, JS, and version.json so updates appear immediately
+  const isAppShellAsset =
+    event.request.mode === 'navigate' ||
+    url.pathname.endsWith('/') ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('.js') ||
+    url.pathname.endsWith('.css');
+
+  // Normalize cache key by stripping query parameters for app shell assets
+  const cleanCacheKey = new Request(url.origin + url.pathname, { method: 'GET' });
+
+  if (isAppShellAsset) {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: 'no-cache' })
         .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
+          if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
             const copy = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            caches.open(CACHE_NAME).then((cache) => cache.put(cleanCacheKey, copy)).catch(() => {});
           }
           return networkResponse;
         })
-        .catch(() => caches.match(event.request))
+        .catch(() => caches.match(cleanCacheKey))
     );
     return;
   }
 
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
+    caches.match(cleanCacheKey).then((cachedResponse) => {
       if (cachedResponse) {
         fetch(event.request).then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, networkResponse));
+          if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+            caches.open(CACHE_NAME).then((cache) => cache.put(cleanCacheKey, networkResponse)).catch(() => {});
           }
         }).catch(() => {});
         return cachedResponse;

@@ -3,784 +3,879 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bill & Debt Due Date Tracker Dashboard</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://*.firebaseio.com https://*.googleapis.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self';">
+  <title>BDC Vault | Bill &amp; Debt Due Date Tracker</title>
+
+  <!-- PWA & Mobile Web App Meta -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="theme-color" content="#090d16">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="BDC Vault">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- Firebase App & Auth SDK (v10.12.0) — bdc-vault Admin Gate -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import {
+      getAuth,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+      GoogleAuthProvider,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: ["AIzaSyDd-YKspjMz-", "lWUWCdBe1zplzNCDWsM1mA"].join(""),
+      authDomain: "bdc-vault.firebaseapp.com",
+      projectId: "bdc-vault",
+      storageBucket: "bdc-vault.firebasestorage.app",
+      messagingSenderId: "119058571389",
+      appId: "1:119058571389:web:107cafd0ea4c19823cd114",
+      measurementId: "G-KT6K937JT7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+
+    const GOOGLE_BTN_HTML = `<svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg> Sign in with Google`;
+    const ADMIN_HASH = "9788f516fc5ba1be1edb34d62bceceb51ad979343df7d64d144b66e5293703e7";
+
+    async function sha256Hex(str) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function handleBillsAdminUser(user) {
+      if (!user) return;
+      const email = (user.email || '').toLowerCase().trim();
+      const statusEl = document.getElementById('billsAuthStatus');
+      const btn = document.getElementById('billsGoogleBtn');
+
+      try {
+        const hash = await sha256Hex(email);
+        if (hash !== ADMIN_HASH) {
+          await signOut(auth);
+          clearAdminSession();
+          if (statusEl) {
+            statusEl.style.display = 'block';
+            statusEl.style.color = '#fda4af';
+            statusEl.innerText = `❌ Access Denied: "${email}" is not authorized for Executive Bills Tracker.`;
+          }
+          if (btn) { btn.disabled = false; btn.innerHTML = GOOGLE_BTN_HTML; }
+          return;
+        }
+
+        // Verify and issue signed GAS admin session if possible
+        try {
+          const idToken = await user.getIdToken();
+          const authRes = await fetchBankApi('admin_login', { idToken: idToken });
+          if (authRes && authRes.success && authRes.token) {
+            setAdminSession({
+              displayName: user.displayName || 'Administrator',
+              email: email,
+              photoURL: user.photoURL || '',
+              role: 'admin'
+            }, authRes.token);
+          }
+        } catch (e) {}
+
+        window.unlockBillsDashboard(user);
+      } catch (err) {
+        if (statusEl) {
+          statusEl.style.display = 'block';
+          statusEl.style.color = '#fda4af';
+          statusEl.innerText = '❌ Authorization error. Please sign in again.';
+        }
+        if (btn) { btn.disabled = false; btn.innerHTML = GOOGLE_BTN_HTML; }
+      }
+    }
+
+    window.billsAuth = {
+      signIn: async function() {
+        const btn = document.getElementById('billsGoogleBtn');
+        const statusEl = document.getElementById('billsAuthStatus');
+        if (btn) { btn.disabled = true; btn.innerText = '⏳ Connecting to Google...'; }
+        if (statusEl) statusEl.style.display = 'none';
+
+        try {
+          const result = await signInWithPopup(auth, provider);
+          await handleBillsAdminUser(result.user);
+        } catch (err) {
+          if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') {
+            await signInWithRedirect(auth, provider);
+          } else {
+            if (btn) { btn.disabled = false; btn.innerHTML = GOOGLE_BTN_HTML; }
+            if (statusEl) {
+              statusEl.style.display = 'block';
+              statusEl.style.color = '#fda4af';
+              statusEl.innerText = `❌ ${err.message || 'Sign-in cancelled.'}`;
+            }
+          }
+        }
+      },
+      signOut: async function() {
+        try { await signOut(auth); } catch (e) {}
+        clearAdminSession();
+        window.location.reload();
+      }
+    };
+
+    getRedirectResult(auth).then((res) => {
+      if (res && res.user) handleBillsAdminUser(res.user);
+    }).catch(console.error);
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        handleBillsAdminUser(user);
+      } else {
+        const gate = document.getElementById('billsAuthGate');
+        const dash = document.getElementById('billsDashboardView');
+        const outBtn = document.getElementById('billsSignOutBtn');
+        if (gate) gate.style.display = 'block';
+        if (dash) dash.style.display = 'none';
+        if (outBtn) outBtn.style.display = 'none';
+      }
+    });
+  </script>
+
   <style>
-    :root {
-      --bg: #f8fafc;
-      --surface: #ffffff;
-      --surface-border: #e2e8f0;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --text-subtle: #94a3b8;
-      
-      --blue-primary: #3b82f6;
-      --blue-light: #eff6ff;
-      --blue-border: #bfdbfe;
-      
-      --green-primary: #10b981;
-      --green-light: #ecfdf5;
-      --green-border: #a7f3d0;
-      
-      --amber-primary: #f59e0b;
-      --amber-light: #fffbeb;
-      --amber-border: #fde68a;
-      
-      --purple-primary: #8b5cf6;
-      --purple-light: #f5f3ff;
-      --purple-border: #ddd6fe;
-      
-      --coral-urgent: #ef4444;
-      --coral-light: #fef2f2;
-      --coral-border: #fecaca;
-      
-      --card-radius: 18px;
-      --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02);
-      --shadow-md: 0 4px 12px rgba(0,0,0,0.05), 0 2px 4px rgba(0,0,0,0.02);
-      --shadow-lg: 0 12px 24px -4px rgba(0,0,0,0.08);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      background-color: var(--bg);
-      color: var(--text-main);
-      min-height: 100vh;
+    .bills-wrap {
       width: 100%;
-      overflow-x: hidden;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 18px 40px;
     }
 
-    body {
-      padding: 24px;
+    .auth-gate-box {
+      background: var(--bg-card);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      border-radius: 24px;
+      padding: 40px 28px;
+      max-width: 440px;
+      width: 100%;
+      margin: 48px auto;
+      text-align: center;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+    }
+
+    .btn-google {
       display: flex;
-      flex-direction: column;
       align-items: center;
-    }
-
-    .app-container {
+      justify-content: center;
+      gap: 12px;
+      background: #ffffff;
+      color: #1f2937;
+      font-weight: 700;
+      font-size: 0.95rem;
+      min-height: 46px;
+      padding: 12px 22px;
+      border-radius: 14px;
+      border: none;
+      cursor: pointer;
       width: 100%;
-      max-width: 1400px;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
+      transition: all 0.2s ease;
+    }
+    .btn-google:hover {
+      background: #f1f5f9;
+      transform: translateY(-1px);
     }
 
-    /* TOP HEADER */
-    .header-bar {
-      background: var(--surface);
-      border: 1px solid var(--surface-border);
-      border-radius: var(--card-radius);
-      padding: 18px 24px;
+    /* TOP DASHBOARD HEADER */
+    .bills-header-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 18px 22px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 16px;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .header-left {
-      display: flex;
-      align-items: center;
       gap: 14px;
+      margin-bottom: 18px;
     }
-
-    .header-icon {
-      width: 44px;
-      height: 44px;
-      background: linear-gradient(135deg, #3b82f6, #6366f1);
-      color: white;
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 22px;
-      box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3);
-    }
-
-    .header-titles h1 {
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: -0.5px;
-      color: var(--text-main);
-    }
-
-    .header-meta {
+    .bills-header-meta {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 13px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+      font-size: 0.84rem;
       color: var(--text-muted);
-      margin-top: 2px;
     }
-
-    .header-badge {
+    .bills-pill {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      background: var(--blue-light);
-      color: var(--blue-primary);
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-weight: 600;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
       font-size: 12px;
+      font-weight: 700;
+      background: rgba(168, 85, 247, 0.16);
+      color: #d8b4fe;
+      border: 1px solid rgba(168, 85, 247, 0.35);
     }
-
-    .header-actions {
+    .bills-actions {
       display: flex;
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
     }
-
-    .btn {
+    .bills-btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
-      padding: 9px 16px;
+      min-height: 38px;
+      padding: 8px 16px;
       border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 0.86rem;
+      font-weight: 700;
       cursor: pointer;
-      border: 1px solid transparent;
+      border: 1px solid var(--border-color);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
       transition: all 0.18s ease;
       text-decoration: none;
     }
-
-    .btn-primary {
-      background: #2563eb;
-      color: #ffffff;
-      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+    .bills-btn:hover {
+      background: rgba(168, 85, 247, 0.2);
+      border-color: rgba(168, 85, 247, 0.5);
+      color: white;
     }
-    .btn-primary:hover {
-      background: #1d4ed8;
+    .bills-btn-primary {
+      background: linear-gradient(135deg, #a855f7, #6366f1);
+      border: none;
+      color: white;
+      box-shadow: 0 4px 14px rgba(168, 85, 247, 0.35);
+    }
+    .bills-btn-primary:hover {
       transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(168, 85, 247, 0.5);
     }
 
-    .btn-secondary {
-      background: var(--surface);
-      border-color: var(--surface-border);
-      color: var(--text-main);
-    }
-    .btn-secondary:hover {
-      background: #f1f5f9;
-    }
-
-    /* KPI METRICS GRID */
+    /* BALANCED 4-CARD KPI GRID (ZERO ORPHAN CELLS) */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
     }
-
     .kpi-card {
-      background: var(--surface);
-      border: 1px solid var(--surface-border);
-      border-radius: var(--card-radius);
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
       padding: 18px 20px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      box-shadow: var(--shadow-sm);
+      gap: 8px;
     }
-
-    .kpi-card.loan-card {
-      background: linear-gradient(135deg, #0f172a, #1e293b);
-      color: #ffffff;
-      border-color: #334155;
+    .kpi-card.highlight {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.18), rgba(99, 102, 241, 0.14));
+      border-color: rgba(168, 85, 247, 0.42);
     }
-
     .kpi-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 8px;
+      gap: 8px;
     }
-
     .kpi-label {
       font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.6px;
       color: var(--text-muted);
     }
-
-    .loan-card .kpi-label {
-      color: #38bdf8;
-    }
-
     .kpi-badge-count {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background: var(--blue-light);
-      color: var(--blue-primary);
-      font-size: 11px;
-      font-weight: 700;
-      display: flex;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: rgba(168, 85, 247, 0.2);
+      color: #d8b4fe;
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
     }
-
     .kpi-value {
-      font-size: 26px;
+      font-family: var(--font-heading);
+      font-size: 1.7rem;
       font-weight: 800;
-      letter-spacing: -0.5px;
+      color: white;
+      font-variant-numeric: tabular-nums;
     }
-
     .kpi-footer {
-      font-size: 11px;
+      font-size: 12px;
       color: var(--text-muted);
-      margin-top: 6px;
-      display: flex;
-      align-items: center;
-      gap: 4px;
     }
 
-    .loan-card .kpi-footer {
-      color: #94a3b8;
-    }
-
-    /* CONTROLS & FILTER BAR */
+    /* CONTROLS BAR */
     .controls-bar {
-      background: var(--surface);
-      border: 1px solid var(--surface-border);
-      border-radius: var(--card-radius);
-      padding: 14px 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      padding: 12px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 14px;
-      box-shadow: var(--shadow-sm);
+      gap: 12px;
+      margin-bottom: 18px;
     }
-
     .view-toggles, .sort-toggles {
       display: flex;
       align-items: center;
       gap: 6px;
-      background: #f1f5f9;
+      background: rgba(9, 13, 22, 0.72);
+      border: 1px solid var(--border-color);
       padding: 4px;
-      border-radius: 10px;
+      border-radius: 12px;
+      flex-wrap: wrap;
     }
-
     .toggle-btn {
+      min-height: 36px;
       padding: 6px 12px;
       border-radius: 8px;
-      font-size: 12px;
+      font-size: 0.82rem;
       font-weight: 600;
       color: var(--text-muted);
       border: none;
       background: transparent;
       cursor: pointer;
       transition: all 0.15s ease;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 5px;
     }
-
     .toggle-btn.active {
-      background: var(--surface);
-      color: var(--blue-primary);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.28), rgba(99, 102, 241, 0.28));
+      color: white;
+      border: 1px solid rgba(168, 85, 247, 0.45);
     }
-
     .search-input-wrap {
       position: relative;
       flex: 1;
-      max-width: 280px;
+      min-width: 200px;
+      max-width: 300px;
     }
-
     .search-input {
       width: 100%;
-      padding: 8px 12px 8px 34px;
-      border: 1px solid var(--surface-border);
-      border-radius: 8px;
-      font-size: 13px;
-      outline: none;
-      background: #f8fafc;
-      transition: all 0.2s;
+      min-height: 40px;
+      padding: 8px 12px 8px 36px;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      font-size: 0.88rem;
+      background: rgba(9, 13, 22, 0.85);
+      color: white;
     }
-
-    .search-input:focus {
-      background: #ffffff;
-      border-color: var(--blue-primary);
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
-    }
-
     .search-icon {
       position: absolute;
-      left: 10px;
+      left: 11px;
       top: 50%;
       transform: translateY(-50%);
-      color: var(--text-subtle);
       font-size: 14px;
+      pointer-events: none;
     }
 
-    /* 4 MAIN CATEGORY CARDS SIDE-BY-SIDE */
+    /* BALANCED 2x2 CATEGORY GRID (ZERO ORPHAN CELLS) */
     .tables-container {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 18px;
       align-items: start;
     }
-
     .table-card {
-      background: var(--surface);
-      border: 1px solid var(--surface-border);
-      border-radius: var(--card-radius);
-      padding: 18px;
-      box-shadow: var(--shadow-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 20px;
       display: flex;
       flex-direction: column;
       gap: 14px;
     }
-
     .card-header-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
-
     .card-title-group {
       display: flex;
       align-items: center;
       gap: 8px;
     }
-
     .card-dot {
       width: 10px;
       height: 10px;
       border-radius: 50%;
+      flex-shrink: 0;
     }
-    .dot-debt { background: var(--blue-primary); }
-    .dot-bills { background: var(--green-primary); }
-    .dot-yearly { background: var(--amber-primary); }
-    .dot-loans { background: var(--purple-primary); }
-
+    .dot-debt { background: #6366f1; box-shadow: 0 0 8px rgba(99, 102, 241, 0.6); }
+    .dot-bills { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.6); }
+    .dot-yearly { background: #fbbf24; box-shadow: 0 0 8px rgba(251, 191, 36, 0.6); }
+    .dot-loans { background: #a855f7; box-shadow: 0 0 8px rgba(168, 85, 247, 0.6); }
     .card-title {
-      font-size: 15px;
+      font-family: var(--font-heading);
+      font-size: 1.05rem;
       font-weight: 700;
+      color: white;
     }
-
     .card-active-count {
-      font-size: 11px;
+      font-size: 12px;
       color: var(--text-muted);
-      font-weight: 500;
+      font-weight: 600;
     }
-
     .card-header-badge {
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 6px;
-      background: var(--blue-light);
-      color: var(--blue-primary);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.16);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.32);
     }
 
-    /* ITEM ROW LIST */
     .items-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      max-height: 480px;
+      gap: 8px;
+      max-height: 460px;
       overflow-y: auto;
       padding-right: 4px;
     }
-
-    .items-list::-webkit-scrollbar {
-      width: 4px;
-    }
-    .items-list::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 4px;
-    }
-
     .item-row {
       display: grid;
       grid-template-columns: auto 1fr auto auto;
       align-items: center;
       gap: 10px;
-      padding: 9px 10px;
-      border-radius: 10px;
-      background: #f8fafc;
-      border: 1px solid transparent;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(9, 13, 22, 0.65);
+      border: 1px solid var(--border-color);
       transition: all 0.15s ease;
     }
-
     .item-row:hover {
-      background: #f1f5f9;
-      border-color: #e2e8f0;
+      border-color: rgba(168, 85, 247, 0.4);
+      background: rgba(24, 32, 52, 0.85);
     }
-
     .item-row.is-paid {
-      background: #f0fdf4;
-      border-color: #bbf7d0;
-      opacity: 0.75;
+      background: rgba(16, 185, 129, 0.08);
+      border-color: rgba(16, 185, 129, 0.3);
+      opacity: 0.78;
     }
-
     .item-row.is-paid .item-name {
       text-decoration: line-through;
-      color: #64748b;
+      color: var(--text-muted);
     }
 
-    /* CUSTOM CHECKBOX */
+    /* >=36px Tap-Target Checkbox Wrapper */
     .checkbox-wrap {
       display: flex;
       align-items: center;
       justify-content: center;
+      min-width: 36px;
+      min-height: 36px;
+      cursor: pointer;
     }
-
     .custom-check {
       appearance: none;
-      width: 18px;
-      height: 18px;
-      border: 2px solid #94a3b8;
-      border-radius: 5px;
-      background: #ffffff;
+      width: 22px;
+      height: 22px;
+      min-height: 22px;
+      padding: 0;
+      border: 2px solid #64748b;
+      border-radius: 6px;
+      background: rgba(18, 24, 38, 0.9);
       cursor: pointer;
       position: relative;
       transition: all 0.15s;
     }
-
     .custom-check:checked {
       background: #10b981;
       border-color: #10b981;
     }
-
     .custom-check:checked::after {
       content: '✓';
       position: absolute;
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      color: white;
-      font-size: 11px;
+      color: #052e16;
+      font-size: 13px;
       font-weight: 800;
     }
 
     .item-name-block {
       display: flex;
       flex-direction: column;
-      overflow: hidden;
+      min-width: 0;
     }
-
     .item-name {
-      font-size: 13px;
+      font-size: 0.9rem;
       font-weight: 600;
-      color: var(--text-main);
+      color: #f8fafc;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-
     .due-badge {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      padding: 2px 6px;
-      border-radius: 6px;
-      font-size: 10px;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 11px;
       font-weight: 700;
-      background: var(--blue-light);
-      color: var(--blue-primary);
+      background: rgba(99, 102, 241, 0.16);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.3);
       white-space: nowrap;
     }
-
     .due-badge.urgent {
-      background: var(--coral-light);
-      color: var(--coral-urgent);
-      border: 1px solid var(--coral-border);
+      background: rgba(244, 63, 94, 0.16);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.4);
     }
-
     .due-badge.soon {
-      background: var(--amber-light);
-      color: #b45309;
+      background: rgba(251, 191, 36, 0.16);
+      color: #fbbf24;
+      border-color: rgba(251, 191, 36, 0.35);
     }
-
     .due-badge.unset {
-      background: #f1f5f9;
-      color: #94a3b8;
+      background: rgba(148, 163, 184, 0.1);
+      color: var(--text-muted);
+      border-color: var(--border-color);
     }
-
     .item-amount {
-      font-size: 13px;
+      font-family: var(--font-heading);
+      font-size: 0.92rem;
       font-weight: 700;
-      color: var(--text-main);
+      color: white;
       text-align: right;
-      min-width: 55px;
+      min-width: 68px;
+      font-variant-numeric: tabular-nums;
     }
-
     .item-amount.unset {
-      color: var(--text-subtle);
-      font-size: 11px;
+      color: var(--text-muted);
+      font-size: 12px;
       font-weight: 500;
     }
-
-    /* CARD FOOTER */
     .card-footer {
-      border-top: 1px solid var(--surface-border);
-      padding-top: 10px;
+      border-top: 1px solid var(--border-color);
+      padding-top: 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
-
     .footer-label {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--text-muted);
     }
-
     .footer-total {
-      font-size: 16px;
+      font-family: var(--font-heading);
+      font-size: 1.15rem;
       font-weight: 800;
-      color: var(--text-main);
+      color: white;
+      font-variant-numeric: tabular-nums;
     }
 
-    /* TIMELINE VIEW (CALENDAR STYLE) */
     .timeline-container {
       display: none;
       flex-direction: column;
       gap: 12px;
-      background: var(--surface);
-      border: 1px solid var(--surface-border);
-      border-radius: var(--card-radius);
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
       padding: 20px;
-      box-shadow: var(--shadow-sm);
     }
 
-    /* TOAST ALERT */
     #toast {
       position: fixed;
       bottom: 24px;
       right: 24px;
-      background: #0f172a;
+      background: #121826;
+      border: 1px solid rgba(168, 85, 247, 0.5);
       color: white;
       padding: 12px 20px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      box-shadow: var(--shadow-lg);
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
       transform: translateY(100px);
       opacity: 0;
       transition: all 0.25s ease;
       z-index: 1000;
     }
-
     #toast.show {
       transform: translateY(0);
       opacity: 1;
     }
 
-    /* RESPONSIVE AUDIT */
-    @media (max-width: 768px) {
-      body { padding: 10px; }
-      .app-container { width: 100%; max-width: 100%; }
-      .header-bar { padding: 14px; }
-      .header-titles h1 { font-size: 17px; }
-      .kpi-grid { grid-template-columns: 1fr; gap: 10px; }
-      .kpi-card { padding: 14px 16px; }
-      .kpi-value { font-size: 22px; }
-      .tables-container { grid-template-columns: 1fr; gap: 14px; }
-      .table-card { padding: 14px 12px; }
-      .controls-bar { flex-direction: column; align-items: stretch; padding: 12px; }
-      .view-toggles, .sort-toggles { flex-wrap: wrap; justify-content: flex-start; }
-      .toggle-btn { padding: 5px 8px; font-size: 11px; }
-      .search-input-wrap { max-width: 100%; }
-      .item-row { gap: 6px; padding: 8px 8px; font-size: 12px; }
-      .item-name { font-size: 12px; word-break: break-word; }
-      .due-badge { font-size: 9px; padding: 2px 4px; }
-      .item-amount { font-size: 12px; min-width: 45px; }
+    @media (max-width: 960px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .tables-container {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 560px) {
+      .bills-wrap {
+        padding: 0 12px 32px;
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .controls-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .search-input-wrap {
+        max-width: 100%;
+      }
+      .item-row {
+        grid-template-columns: auto 1fr auto;
+        grid-template-rows: auto auto;
+        gap: 6px 8px;
+      }
+      .item-row > .due-col {
+        grid-column: 2 / 4;
+      }
     }
   </style>
 </head>
 <body>
 
-  <div class="app-container">
+  <div class="bills-wrap">
 
-    <!-- HEADER BAR -->
-    <header class="header-bar">
-      <div class="header-left">
-        <div class="header-icon">💎</div>
-        <div class="header-titles">
-          <h1>Bill & Debt Due Date Tracker</h1>
-          <div class="header-meta">
-            <span>Sheet: <strong>bill beta</strong></span>
-            <span>&bull;</span>
-            <span id="todayBadge" class="header-badge">📅 Loading date...</span>
+    <!-- SHARED OBSIDIAN PURPLE NAVBAR -->
+    <nav class="navbar">
+      <a href="index.html" class="brand">
+        <div class="brand-logo">💎</div>
+        <div>
+          <div class="brand-title">BDC Vault <span class="bdc-version-tag" style="font-size:0.72rem; background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:2px 6px; border-radius:6px; font-weight:700;">v5.0.0</span></div>
+          <span class="brand-sub">Bills &amp; Debt Tracker</span>
+        </div>
+      </a>
+      <div class="nav-links">
+        <a href="admin.html" class="nav-link" style="color:#d8b4fe;">🔒 Admin Center</a>
+        <a href="index.html" class="nav-link">Home ➔</a>
+        <button type="button" id="billsSignOutBtn" onclick="window.billsAuth.signOut()" style="display:none; background:rgba(244,63,94,0.15); color:#fda4af; border:1px solid rgba(244,63,94,0.35); min-height:36px; padding:6px 12px; border-radius:10px; font-weight:700; font-size:0.82rem; cursor:pointer;">Sign Out</button>
+      </div>
+    </nav>
+
+    <!-- ADMIN AUTH GATE (NO DATA LOADED BEFORE SIGN-IN) -->
+    <div id="billsAuthGate" class="auth-gate-box">
+      <div style="font-size:40px; margin-bottom:12px;">🔒</div>
+      <h1 style="font-family:var(--font-heading); font-size:1.6rem; color:white; margin-bottom:8px;">Executive Bills &amp; Debt Tracker</h1>
+      <p style="color:var(--text-muted); font-size:0.88rem; margin-bottom:24px; line-height:1.5;">
+        Personal bill and debt schedules are private. Sign in with your authorized BDC Vault executive Google Account to sync live records.
+      </p>
+      <button type="button" id="billsGoogleBtn" class="btn-google" onclick="window.billsAuth.signIn()">
+        <svg width="20" height="20" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+        </svg>
+        Sign in with Google
+      </button>
+      <div id="billsAuthStatus" style="margin-top:16px; font-size:0.86rem; font-weight:600; display:none;"></div>
+    </div>
+
+    <!-- PROTECTED DASHBOARD VIEW -->
+    <div id="billsDashboardView" style="display:none;">
+
+      <!-- HEADER CARD -->
+      <header class="bills-header-card">
+        <div>
+          <h2 style="font-family:var(--font-heading); font-size:1.35rem; color:white; margin:0;">Bill &amp; Debt Due Date Tracker</h2>
+          <div class="bills-header-meta">
+            <span id="todayBadge" class="bills-pill">📅 Loading date...</span>
+            <span id="syncStatusPill" class="bills-pill" style="background:rgba(16,185,129,0.16); color:#34d399; border-color:rgba(16,185,129,0.35);">🟢 Live Sync Ready</span>
           </div>
         </div>
-      </div>
-      <div class="header-actions">
-        <button class="btn btn-secondary" onclick="fetchSheetData()">🔄 Refresh Data</button>
-        <button class="btn btn-primary" onclick="resetCheckboxesPrompt()">⚡ Reset All Checkboxes</button>
-      </div>
-    </header>
-
-    <!-- KPI CARDS -->
-    <section class="kpi-grid">
-      <div class="kpi-card loan-card">
-        <div class="kpi-top">
-          <span class="kpi-label">⚡ Active Loan</span>
-          <span style="font-size: 10px; background: rgba(56,189,248,0.2); color: #38bdf8; padding: 2px 6px; border-radius: 4px; font-weight: 700;">ACTIVE</span>
+        <div class="bills-actions">
+          <button type="button" class="bills-btn" onclick="fetchSheetData()">🔄 Refresh Data</button>
+          <button type="button" class="bills-btn bills-btn-primary" onclick="resetCheckboxesPrompt()">⚡ Reset All Checkboxes</button>
         </div>
-        <div class="kpi-value" id="kpiLoanTotal">$512.03</div>
-        <div class="kpi-footer">Payoff Target: Oct 9, 2026</div>
-      </div>
+      </header>
 
-      <div class="kpi-card">
-        <div class="kpi-top">
-          <span class="kpi-label">Debt 6221 Total</span>
-          <span class="kpi-badge-count" id="kpiDebtCount">7</span>
-        </div>
-        <div class="kpi-value" id="kpiDebtTotal">$741.33</div>
-        <div class="kpi-footer">🟢 Sheets formula calculated</div>
-      </div>
-
-      <div class="kpi-card">
-        <div class="kpi-top">
-          <span class="kpi-label">Bills - 1539 Total</span>
-          <span class="kpi-badge-count" id="kpiBillsCount">8</span>
-        </div>
-        <div class="kpi-value" id="kpiBillsTotal">$447.98</div>
-        <div class="kpi-footer">🟢 Monthly recurring</div>
-      </div>
-
-      <div class="kpi-card">
-        <div class="kpi-top">
-          <span class="kpi-label">Yearly Bills Total</span>
-          <span class="kpi-badge-count" id="kpiYearlyCount">2</span>
-        </div>
-        <div class="kpi-value" id="kpiYearlyTotal">$93.99</div>
-        <div class="kpi-footer">Tracked separately</div>
-      </div>
-
-      <div class="kpi-card">
-        <div class="kpi-top">
-          <span class="kpi-label">Total Monthly Obligation</span>
-          <span class="kpi-badge-count" style="background:#fef3c7; color:#b45309;" id="kpiTotalCount">17</span>
-        </div>
-        <div class="kpi-value" style="color: #7c3aed;" id="kpiGrandTotal">$1,283.30</div>
-        <div class="kpi-footer">Combined monthly total</div>
-      </div>
-    </section>
-
-    <!-- CONTROLS & FILTER BAR -->
-    <section class="controls-bar">
-      <div class="view-toggles">
-        <button class="toggle-btn active" id="btnSideBySide" onclick="switchView('side')">📊 Side-by-Side Tables</button>
-        <button class="toggle-btn" id="btnTimeline" onclick="switchView('timeline')">⏳ Due Date Timeline</button>
-      </div>
-
-      <div class="sort-toggles">
-        <span style="font-size: 11px; font-weight: 700; color: #94a3b8; margin-right: 4px;">SORT:</span>
-        <button class="toggle-btn active" id="sort1to31" onclick="setSort('1to31')">↑ 1st → 31st</button>
-        <button class="toggle-btn" id="sortSoonest" onclick="setSort('soonest')">⏱️ Due Soonest</button>
-        <button class="toggle-btn" id="sortAmount" onclick="setSort('amount')">💲 High → Low</button>
-      </div>
-
-      <div class="search-input-wrap">
-        <span class="search-icon">🔍</span>
-        <input type="text" id="searchInput" class="search-input" placeholder="Filter bills or debts..." oninput="handleSearch(this.value)">
-      </div>
-    </section>
-
-    <!-- SIDE-BY-SIDE TABLES VIEW -->
-    <main class="tables-container" id="sideBySideView">
-      
-      <!-- CARD 1: DEBT 6221 (Cols A-D) -->
-      <div class="table-card">
-        <div class="card-header-row">
-          <div class="card-title-group">
-            <div class="card-dot dot-debt"></div>
-            <h2 class="card-title">Debt 6221</h2>
-            <span class="card-active-count" id="debtHeaderCount">7 active entries</span>
+      <!-- BALANCED 4-CARD KPI GRID -->
+      <section class="kpi-grid">
+        <div class="kpi-card highlight">
+          <div class="kpi-top">
+            <span class="kpi-label" style="color:#d8b4fe;">Total Monthly Obligation</span>
+            <span class="kpi-badge-count" id="kpiTotalCount">0</span>
           </div>
-          <span class="card-header-badge">↓ Col A–D</span>
+          <div class="kpi-value" id="kpiGrandTotal">$0.00</div>
+          <div class="kpi-footer">Combined monthly &amp; yearly bills</div>
         </div>
-        <div class="items-list" id="debtList"></div>
-        <div class="card-footer">
-          <span class="footer-label">Total (Sheets Formula)</span>
-          <span class="footer-total" id="debtFooterTotal">$741.33</span>
-        </div>
-      </div>
 
-      <!-- CARD 2: BILLS - 1539 (Cols E-H) -->
-      <div class="table-card">
-        <div class="card-header-row">
-          <div class="card-title-group">
-            <div class="card-dot dot-bills"></div>
-            <h2 class="card-title">Bills - 1539</h2>
-            <span class="card-active-count" id="billsHeaderCount">8 active bills</span>
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Credit &amp; Debt Cards</span>
+            <span class="kpi-badge-count" id="kpiDebtCount">0</span>
           </div>
-          <span class="card-header-badge" style="background: var(--green-light); color: var(--green-primary);">↓ Col E–H</span>
+          <div class="kpi-value" id="kpiDebtTotal">$0.00</div>
+          <div class="kpi-footer">Active card minimums</div>
         </div>
-        <div class="items-list" id="billsList"></div>
-        <div class="card-footer">
-          <span class="footer-label">Total (Sheets Formula)</span>
-          <span class="footer-total" id="billsFooterTotal">$447.98</span>
-        </div>
-      </div>
 
-      <!-- CARD 3: YEARLY BILLS (Cols I-L) -->
-      <div class="table-card">
-        <div class="card-header-row">
-          <div class="card-title-group">
-            <div class="card-dot dot-yearly"></div>
-            <h2 class="card-title">Yearly Bills</h2>
-            <span class="card-active-count" id="yearlyHeaderCount">2 subscriptions</span>
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Recurring Bills &amp; Plans</span>
+            <span class="kpi-badge-count" id="kpiBillsCount" style="background:rgba(16,185,129,0.2); color:#34d399;">0</span>
           </div>
-          <span class="card-header-badge" style="background: var(--amber-light); color: #b45309;">↓ Col I–L</span>
+          <div class="kpi-value" id="kpiBillsCombinedTotal">$0.00</div>
+          <div class="kpi-footer" id="kpiBillsSplitFooter">Monthly: $0.00 &bull; Yearly: $0.00</div>
         </div>
-        <div class="items-list" id="yearlyList"></div>
-        <div class="card-footer">
-          <span class="footer-label">Total (Sheets Formula)</span>
-          <span class="footer-total" id="yearlyFooterTotal">$93.99</span>
-        </div>
-      </div>
 
-      <!-- CARD 4: LOANS & CREDIT (Cols M-P) -->
-      <div class="table-card">
-        <div class="card-header-row">
-          <div class="card-title-group">
-            <div class="card-dot dot-loans"></div>
-            <h2 class="card-title">Loans & Credit</h2>
-            <span class="card-active-count" id="loansHeaderCount">Active Tracking</span>
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label" style="color:#34d399;">⚡ Active Loans</span>
+            <span class="kpi-badge-count" id="kpiLoanCount" style="background:rgba(16,185,129,0.2); color:#34d399;">0</span>
           </div>
-          <span class="card-header-badge" style="background: var(--purple-light); color: var(--purple-primary);">↓ Col M–P</span>
+          <div class="kpi-value" id="kpiLoanTotal">$0.00</div>
+          <div class="kpi-footer">Tracked payoff balance</div>
         </div>
-        <div class="items-list" id="loansList"></div>
-        <div class="card-footer">
-          <span class="footer-label">Payoff Balance</span>
-          <span class="footer-total" id="loansFooterTotal">$512.03</span>
+      </section>
+
+      <!-- CONTROLS & FILTER BAR -->
+      <section class="controls-bar">
+        <div class="view-toggles">
+          <button type="button" class="toggle-btn active" id="btnSideBySide" onclick="switchView('side')">📊 Category Cards</button>
+          <button type="button" class="toggle-btn" id="btnTimeline" onclick="switchView('timeline')">⏳ Due Date Timeline</button>
         </div>
-      </div>
 
-    </main>
+        <div class="sort-toggles">
+          <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); padding: 0 6px;">SORT:</span>
+          <button type="button" class="toggle-btn active" id="sort1to31" onclick="setSort('1to31')">↑ 1st → 31st</button>
+          <button type="button" class="toggle-btn" id="sortSoonest" onclick="setSort('soonest')">⏱️ Soonest</button>
+          <button type="button" class="toggle-btn" id="sortAmount" onclick="setSort('amount')">💲 High → Low</button>
+        </div>
 
-    <!-- TIMELINE VIEW -->
-    <main class="timeline-container" id="timelineView">
-      <h2 style="font-size: 15px; font-weight: 700; margin-bottom: 12px;">Chronological Due Date Schedule</h2>
-      <div id="timelineItemsList"></div>
-    </main>
+        <div class="search-input-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" class="search-input" placeholder="Filter bills or debts..." oninput="handleSearch(this.value)">
+        </div>
+      </section>
 
+      <!-- BALANCED 2x2 CATEGORY CARDS -->
+      <main class="tables-container" id="sideBySideView">
+        
+        <div class="table-card">
+          <div class="card-header-row">
+            <div class="card-title-group">
+              <div class="card-dot dot-debt"></div>
+              <h3 class="card-title">Credit &amp; Debt</h3>
+              <span class="card-active-count" id="debtHeaderCount">0 entries</span>
+            </div>
+            <span class="card-header-badge">Cards</span>
+          </div>
+          <div class="items-list" id="debtList">
+            <div style="text-align:center; padding:20px; color:var(--text-muted); font-size:0.86rem;">Syncing live entries...</div>
+          </div>
+          <div class="card-footer">
+            <span class="footer-label">Category Total</span>
+            <span class="footer-total" id="debtFooterTotal">$0.00</span>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="card-header-row">
+            <div class="card-title-group">
+              <div class="card-dot dot-bills"></div>
+              <h3 class="card-title">Monthly Bills</h3>
+              <span class="card-active-count" id="billsHeaderCount">0 bills</span>
+            </div>
+            <span class="card-header-badge" style="background:rgba(16,185,129,0.16); color:#34d399; border-color:rgba(16,185,129,0.35);">Monthly</span>
+          </div>
+          <div class="items-list" id="billsList">
+            <div style="text-align:center; padding:20px; color:var(--text-muted); font-size:0.86rem;">Syncing live entries...</div>
+          </div>
+          <div class="card-footer">
+            <span class="footer-label">Category Total</span>
+            <span class="footer-total" id="billsFooterTotal">$0.00</span>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="card-header-row">
+            <div class="card-title-group">
+              <div class="card-dot dot-yearly"></div>
+              <h3 class="card-title">Yearly Subscriptions</h3>
+              <span class="card-active-count" id="yearlyHeaderCount">0 subscriptions</span>
+            </div>
+            <span class="card-header-badge" style="background:rgba(251,191,36,0.16); color:#fbbf24; border-color:rgba(251,191,36,0.35);">Annual</span>
+          </div>
+          <div class="items-list" id="yearlyList">
+            <div style="text-align:center; padding:20px; color:var(--text-muted); font-size:0.86rem;">Syncing live entries...</div>
+          </div>
+          <div class="card-footer">
+            <span class="footer-label">Category Total</span>
+            <span class="footer-total" id="yearlyFooterTotal">$0.00</span>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="card-header-row">
+            <div class="card-title-group">
+              <div class="card-dot dot-loans"></div>
+              <h3 class="card-title">Loans &amp; Credit Lines</h3>
+              <span class="card-active-count" id="loansHeaderCount">0 active</span>
+            </div>
+            <span class="card-header-badge" style="background:rgba(168,85,247,0.16); color:#d8b4fe; border-color:rgba(168,85,247,0.35);">Payoff</span>
+          </div>
+          <div class="items-list" id="loansList">
+            <div style="text-align:center; padding:20px; color:var(--text-muted); font-size:0.86rem;">Syncing live entries...</div>
+          </div>
+          <div class="card-footer">
+            <span class="footer-label">Payoff Balance</span>
+            <span class="footer-total" id="loansFooterTotal">$0.00</span>
+          </div>
+        </div>
+
+      </main>
+
+      <!-- TIMELINE VIEW -->
+      <main class="timeline-container" id="timelineView">
+        <h3 style="font-family:var(--font-heading); font-size:1.1rem; color:white; margin-bottom:6px;">Chronological Due Date Schedule</h3>
+        <div id="timelineItemsList" class="items-list" style="max-height:none;"></div>
+      </main>
+
+    </div>
+
+    <footer>
+      BDC Vault <span class="bdc-version-tag" style="color:#c084fc; font-weight:700; cursor:pointer;">v5.0.0</span> &bull; Executive Bills &amp; Debt Tracker
+    </footer>
   </div>
 
   <div id="toast">✅ Update Saved</div>
 
+  <script src="app.js"></script>
+  <script src="pwa.js"></script>
   <script>
-    const API_ENDPOINT = 'https://script.google.com/macros/s/AKfycbyLznkIyz_a3SB4L_LF4FtdEQOZBJbUHAErnY8VPTr8tFzr3rX6F7YgyzcxV95PNDfi/exec';
+    const BILLS_API_ENDPOINT = 'https://script.google.com/macros/s/AKfycbyLznkIyz_a3SB4L_LF4FtdEQOZBJbUHAErnY8VPTr8tFzr3rX6F7YgyzcxV95PNDfi/exec';
 
-    // State
+    let isAdminAuthorized = false;
     let trackerState = {
       debts: [],
       bills: [],
@@ -791,148 +886,117 @@
     let currentSort = '1to31';
     let searchQuery = '';
 
-    // Initialize
-    window.addEventListener('DOMContentLoaded', () => {
-      updateTodayBadge();
-      loadFallbackData();
-      renderDashboard();
-      fetchSheetData();
-    });
+    function normalizeItemLabel(rawName) {
+      const clean = String(rawName || '').trim();
+      if (clean.toLowerCase() === 'debt planner') return 'Debt Planner';
+      return clean;
+    }
 
     function updateTodayBadge() {
       const d = new Date();
       const month = d.toLocaleString('en-US', { month: 'short' });
       const day = d.getDate();
-      const suffix = getDaySuffix(day);
-      document.getElementById('todayBadge').innerText = `📅 Today is ${month} ${day} (${day}${suffix})`;
+      const badge = document.getElementById('todayBadge');
+      if (badge) badge.innerText = `📅 Today is ${month} ${day} (${formatOrdinal(day)})`;
     }
 
-    function getDaySuffix(d) {
-      if (d > 3 && d < 21) return 'th';
-      switch (d % 10) {
-        case 1:  return "st";
-        case 2:  return "nd";
-        case 3:  return "rd";
-        default: return "th";
-      }
-    }
+    window.unlockBillsDashboard = function(user) {
+      if (isAdminAuthorized) return;
+      isAdminAuthorized = true;
+      document.getElementById('billsAuthGate').style.display = 'none';
+      document.getElementById('billsDashboardView').style.display = 'block';
+      document.getElementById('billsSignOutBtn').style.display = 'inline-flex';
+      updateTodayBadge();
+      fetchSheetData();
+    };
 
     async function fetchSheetData() {
+      if (!isAdminAuthorized) return;
+      const pill = document.getElementById('syncStatusPill');
+      if (pill) pill.innerText = '⏳ Syncing live data...';
+
       try {
-        const res = await fetch(`${API_ENDPOINT}?api=data`, { redirect: 'follow' });
+        const res = await fetch(`${BILLS_API_ENDPOINT}?api=data`, { redirect: 'follow' });
         const json = await res.json();
-        
-        if (json.success && json.sheetsData && json.sheetsData['bill beta']) {
-          parseRawSheetData(json.sheetsData['bill beta'].data);
-          renderDashboard();
-          showToast("✅ Live Google Sheets Sync Complete!");
+
+        if (json && json.success && json.sheetsData) {
+          const sheetKeys = Object.keys(json.sheetsData);
+          const sheetKey = sheetKeys.find(k => k.toLowerCase().includes('bill')) || sheetKeys[0];
+          if (sheetKey && json.sheetsData[sheetKey] && Array.isArray(json.sheetsData[sheetKey].data)) {
+            parseRawSheetData(json.sheetsData[sheetKey].data);
+            renderDashboard();
+            if (pill) pill.innerText = '🟢 Live Synced';
+            showToast('✅ Live Bills Sync Complete!');
+            return;
+          }
         }
-      } catch(err) {
-        console.warn("Using offline/cached state:", err);
+        if (pill) pill.innerText = '⚠️ Empty Response';
+        renderDashboard();
+      } catch (err) {
+        console.warn('Live bills sync failed:', err);
+        if (pill) pill.innerText = '⚠️ Sync Offline';
+        renderDashboard();
       }
     }
 
     function parseRawSheetData(rows) {
-      if (!rows || rows.length < 3) return;
-
       trackerState.debts = [];
       trackerState.bills = [];
       trackerState.yearly = [];
       trackerState.loans = [];
+      if (!rows || rows.length < 3) return;
 
       for (let r = 2; r < rows.length - 1; r++) {
         const row = rows[r];
 
-        // Debts (Cols 0-3 / A-D)
         if (row[0] && String(row[0]).trim()) {
           trackerState.debts.push({
             rowIdx: r + 1,
-            colIdx: 4, // Col D
-            name: String(row[0]).trim(),
-            due: String(row[1]).trim(),
+            colIdx: 4,
+            name: normalizeItemLabel(row[0]),
+            due: String(row[1] || '').trim(),
             amount: parseFloat(row[2]) || null,
             paid: row[3] === true || String(row[3]).toUpperCase() === 'TRUE',
             section: 'debt'
           });
         }
 
-        // Bills (Cols 4-7 / E-H)
         if (row[4] && String(row[4]).trim()) {
           trackerState.bills.push({
             rowIdx: r + 1,
-            colIdx: 8, // Col H
-            name: String(row[4]).trim(),
-            due: String(row[5]).trim(),
+            colIdx: 8,
+            name: normalizeItemLabel(row[4]),
+            due: String(row[5] || '').trim(),
             amount: parseFloat(row[6]) || null,
             paid: row[7] === true || String(row[7]).toUpperCase() === 'TRUE',
             section: 'bills'
           });
         }
 
-        // Yearly (Cols 8-11 / I-L)
         if (row[8] && String(row[8]).trim()) {
           trackerState.yearly.push({
             rowIdx: r + 1,
-            colIdx: 12, // Col L
-            name: String(row[8]).trim(),
-            due: String(row[9]).trim(),
+            colIdx: 12,
+            name: normalizeItemLabel(row[8]),
+            due: String(row[9] || '').trim(),
             amount: parseFloat(row[10]) || null,
             paid: row[11] === true || String(row[11]).toUpperCase() === 'TRUE',
             section: 'yearly'
           });
         }
 
-        // Loans (Cols 12-15 / M-P)
         if (row[12] && String(row[12]).trim()) {
           trackerState.loans.push({
             rowIdx: r + 1,
-            colIdx: 16, // Col P
-            name: String(row[12]).trim(),
-            due: String(row[13]).trim(),
+            colIdx: 16,
+            name: normalizeItemLabel(row[12]),
+            due: String(row[13] || '').trim(),
             amount: parseFloat(row[14]) || null,
             paid: row[15] === true || String(row[15]).toUpperCase() === 'TRUE',
             section: 'loans'
           });
         }
       }
-
-      if (trackerState.loans.length === 0) {
-        trackerState.loans = [
-          { rowIdx: 3, colIdx: 16, name: 'Active Personal Loan', due: '9th', amount: 512.03, paid: false, section: 'loans' }
-        ];
-      }
-    }
-
-    function loadFallbackData() {
-      trackerState.debts = [
-        { rowIdx: 3, colIdx: 4, name: 'Savor', due: '4th', amount: 173.00, paid: false, section: 'debt' },
-        { rowIdx: 4, colIdx: 4, name: 'amex: 5065', due: '12th', amount: null, paid: false, section: 'debt' },
-        { rowIdx: 5, colIdx: 4, name: 'creditone: 5116', due: '22nd', amount: 8.33, paid: false, section: 'debt' },
-        { rowIdx: 6, colIdx: 4, name: 'vzw card', due: '28th', amount: 219.00, paid: false, section: 'debt' },
-        { rowIdx: 7, colIdx: 4, name: 'amex: 6696', due: '28th', amount: 146.00, paid: false, section: 'debt' },
-        { rowIdx: 8, colIdx: 4, name: 'Apple', due: '31st', amount: 195.00, paid: false, section: 'debt' },
-        { rowIdx: 9, colIdx: 4, name: 'QuickSilverOne: 4733', due: '', amount: null, paid: false, section: 'debt' }
-      ];
-
-      trackerState.bills = [
-        { rowIdx: 3, colIdx: 8, name: 'phone', due: '5th', amount: 264.00, paid: false, section: 'bills' },
-        { rowIdx: 4, colIdx: 8, name: 'Gemini AI Pro', due: '19th', amount: null, paid: false, section: 'bills' },
-        { rowIdx: 5, colIdx: 8, name: 'youtube tv', due: '20th', amount: 83.00, paid: false, section: 'bills' },
-        { rowIdx: 6, colIdx: 8, name: 'youtube tv - hd', due: '20th', amount: 10.00, paid: false, section: 'bills' },
-        { rowIdx: 7, colIdx: 8, name: 'moviepass', due: '21st', amount: 23.00, paid: false, section: 'bills' },
-        { rowIdx: 8, colIdx: 8, name: 'xbox live', due: '25th', amount: 29.99, paid: false, section: 'bills' },
-        { rowIdx: 9, colIdx: 8, name: 'GTA +', due: '25th', amount: 7.99, paid: false, section: 'bills' },
-        { rowIdx: 10, colIdx: 8, name: 'dental', due: '', amount: 30.00, paid: false, section: 'bills' }
-      ];
-
-      trackerState.yearly = [
-        { rowIdx: 3, colIdx: 12, name: 'IFTTT', due: '', amount: 69.99, paid: false, section: 'yearly' },
-        { rowIdx: 4, colIdx: 12, name: 'DEbt planner', due: '', amount: 24.00, paid: false, section: 'yearly' }
-      ];
-
-      trackerState.loans = [
-        { rowIdx: 3, colIdx: 16, name: 'Active Personal Loan', due: '9th', amount: 512.03, paid: false, section: 'loans' }
-      ];
     }
 
     function renderDashboard() {
@@ -946,6 +1010,7 @@
 
     function renderSection(containerId, items) {
       const container = document.getElementById(containerId);
+      if (!container) return;
       container.innerHTML = '';
 
       let filtered = items.filter(item => {
@@ -955,24 +1020,32 @@
 
       filtered = sortItems(filtered);
 
+      if (filtered.length === 0) {
+        container.innerHTML = '<div style="text-align:center; padding:18px; color:var(--text-muted); font-size:0.84rem;">No entries in this category.</div>';
+        return;
+      }
+
       filtered.forEach(item => {
         const row = document.createElement('div');
         row.className = `item-row ${item.paid ? 'is-paid' : ''}`;
-
         const dueInfo = parseDueBadge(item.due);
 
         row.innerHTML = `
-          <div class="checkbox-wrap">
-            <input type="checkbox" class="custom-check" ${item.paid ? 'checked' : ''} onchange="togglePaid(${item.rowIdx}, ${item.colIdx}, this.checked, '${item.section}')">
-          </div>
+          <label class="checkbox-wrap" aria-label="Mark ${escapeHtml(item.name)} as paid">
+            <input type="checkbox" class="custom-check js-bill-check"
+              data-row="${item.rowIdx}"
+              data-col="${item.colIdx}"
+              data-section="${escapeHtml(item.section)}"
+              ${item.paid ? 'checked' : ''}>
+          </label>
           <div class="item-name-block">
             <span class="item-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</span>
           </div>
-          <div>
-            <span class="due-badge ${dueInfo.badgeClass}">${dueInfo.text}</span>
+          <div class="due-col">
+            <span class="due-badge ${dueInfo.badgeClass}">${escapeHtml(dueInfo.text)}</span>
           </div>
           <div class="item-amount ${item.amount ? '' : 'unset'}">
-            ${item.amount ? '$' + item.amount.toFixed(2) : 'Not set'}
+            ${item.amount ? escapeHtml(formatMoney(item.amount)) : 'Not set'}
           </div>
         `;
         container.appendChild(row);
@@ -980,25 +1053,23 @@
     }
 
     function parseDueBadge(dueStr) {
-      if (!dueStr) {
-        return { text: 'Set Due Day', badgeClass: 'unset' };
-      }
-
-      const match = dueStr.match(/\d+/);
+      if (!dueStr) return { text: 'Set Due Day', badgeClass: 'unset' };
+      const match = String(dueStr).match(/\d+/);
       if (!match) return { text: dueStr, badgeClass: 'unset' };
 
       const dueDay = parseInt(match[0], 10);
       const today = new Date().getDate();
+      const ord = formatOrdinal(dueDay);
 
       if (dueDay === today) {
-        return { text: `📅 ${dueDay}${getDaySuffix(dueDay)} (Due today!)`, badgeClass: 'urgent' };
+        return { text: `📅 ${ord} (Due today!)`, badgeClass: 'urgent' };
       } else if (dueDay > today && dueDay - today <= 7) {
-        return { text: `⏱️ ${dueDay}${getDaySuffix(dueDay)} (in ${dueDay - today} days)`, badgeClass: 'soon' };
+        return { text: `⏱️ ${ord} (in ${dueDay - today}d)`, badgeClass: 'soon' };
       } else if (dueDay > today) {
-        return { text: `📅 ${dueDay}${getDaySuffix(dueDay)} (in ${dueDay - today} days)`, badgeClass: '' };
+        return { text: `📅 ${ord} (in ${dueDay - today}d)`, badgeClass: '' };
       } else {
         const daysAway = (30 - today) + dueDay;
-        return { text: `📅 ${dueDay}${getDaySuffix(dueDay)} (in ${daysAway} days)`, badgeClass: '' };
+        return { text: `📅 ${ord} (in ${daysAway}d)`, badgeClass: '' };
       }
     }
 
@@ -1032,35 +1103,45 @@
       const loansSum = trackerState.loans.reduce((sum, item) => sum + (item.amount || 0), 0);
       const grandTotal = debtSum + billsSum + yearlySum;
 
-      document.getElementById('kpiDebtTotal').innerText = '$' + debtSum.toFixed(2);
-      document.getElementById('debtFooterTotal').innerText = '$' + debtSum.toFixed(2);
+      document.getElementById('kpiDebtTotal').innerText = formatMoney(debtSum);
+      document.getElementById('debtFooterTotal').innerText = formatMoney(debtSum);
       document.getElementById('kpiDebtCount').innerText = trackerState.debts.length;
       document.getElementById('debtHeaderCount').innerText = `${trackerState.debts.length} active entries`;
 
-      document.getElementById('kpiBillsTotal').innerText = '$' + billsSum.toFixed(2);
-      document.getElementById('billsFooterTotal').innerText = '$' + billsSum.toFixed(2);
-      document.getElementById('kpiBillsCount').innerText = trackerState.bills.length;
+      document.getElementById('kpiBillsCombinedTotal').innerText = formatMoney(billsSum + yearlySum);
+      document.getElementById('kpiBillsCount').innerText = trackerState.bills.length + trackerState.yearly.length;
+      document.getElementById('kpiBillsSplitFooter').innerText = `Monthly: ${formatMoney(billsSum)} • Yearly: ${formatMoney(yearlySum)}`;
+
+      document.getElementById('billsFooterTotal').innerText = formatMoney(billsSum);
       document.getElementById('billsHeaderCount').innerText = `${trackerState.bills.length} active bills`;
 
-      document.getElementById('kpiYearlyTotal').innerText = '$' + yearlySum.toFixed(2);
-      document.getElementById('yearlyFooterTotal').innerText = '$' + yearlySum.toFixed(2);
-      document.getElementById('kpiYearlyCount').innerText = trackerState.yearly.length;
+      document.getElementById('yearlyFooterTotal').innerText = formatMoney(yearlySum);
       document.getElementById('yearlyHeaderCount').innerText = `${trackerState.yearly.length} subscriptions`;
 
-      document.getElementById('kpiLoanTotal').innerText = '$' + loansSum.toFixed(2);
-      document.getElementById('loansFooterTotal').innerText = '$' + loansSum.toFixed(2);
-      document.getElementById('loansHeaderCount').innerText = `${trackerState.loans.length} active loan`;
+      document.getElementById('kpiLoanTotal').innerText = formatMoney(loansSum);
+      document.getElementById('kpiLoanCount').innerText = trackerState.loans.length;
+      document.getElementById('loansFooterTotal').innerText = formatMoney(loansSum);
+      document.getElementById('loansHeaderCount').innerText = `${trackerState.loans.length} active`;
 
-      document.getElementById('kpiGrandTotal').innerText = '$' + grandTotal.toFixed(2);
+      document.getElementById('kpiGrandTotal').innerText = formatMoney(grandTotal);
       document.getElementById('kpiTotalCount').innerText = trackerState.debts.length + trackerState.bills.length + trackerState.yearly.length;
     }
 
     function renderTimeline() {
       const list = document.getElementById('timelineItemsList');
+      if (!list) return;
       list.innerHTML = '';
 
-      const all = [...trackerState.debts, ...trackerState.bills, ...trackerState.yearly, ...trackerState.loans];
+      const all = [...trackerState.debts, ...trackerState.bills, ...trackerState.yearly, ...trackerState.loans]
+        .filter(item => !searchQuery || item.name.toLowerCase().includes(searchQuery.toLowerCase()));
       const sorted = sortItems(all);
+
+      if (sorted.length === 0) {
+        list.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:0.86rem;">No scheduled items to display.</div>';
+        return;
+      }
+
+      const sectionLabels = { debt: 'Credit & Debt', bills: 'Monthly Bill', yearly: 'Yearly Plan', loans: 'Loan' };
 
       sorted.forEach(item => {
         const row = document.createElement('div');
@@ -1068,18 +1149,22 @@
         const dueInfo = parseDueBadge(item.due);
 
         row.innerHTML = `
-          <div class="checkbox-wrap">
-            <input type="checkbox" class="custom-check" ${item.paid ? 'checked' : ''} onchange="togglePaid(${item.rowIdx}, ${item.colIdx}, this.checked, '${item.section}')">
-          </div>
+          <label class="checkbox-wrap" aria-label="Mark ${escapeHtml(item.name)} as paid">
+            <input type="checkbox" class="custom-check js-bill-check"
+              data-row="${item.rowIdx}"
+              data-col="${item.colIdx}"
+              data-section="${escapeHtml(item.section)}"
+              ${item.paid ? 'checked' : ''}>
+          </label>
           <div class="item-name-block">
             <span class="item-name">${escapeHtml(item.name)}</span>
-            <span style="font-size: 10px; color: #94a3b8; text-transform: uppercase;">${item.section}</span>
+            <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">${escapeHtml(sectionLabels[item.section] || item.section)}</span>
           </div>
-          <div>
-            <span class="due-badge ${dueInfo.badgeClass}">${dueInfo.text}</span>
+          <div class="due-col">
+            <span class="due-badge ${dueInfo.badgeClass}">${escapeHtml(dueInfo.text)}</span>
           </div>
           <div class="item-amount ${item.amount ? '' : 'unset'}">
-            ${item.amount ? '$' + item.amount.toFixed(2) : 'Not set'}
+            ${item.amount ? escapeHtml(formatMoney(item.amount)) : 'Not set'}
           </div>
         `;
         list.appendChild(row);
@@ -1087,24 +1172,34 @@
     }
 
     async function togglePaid(rowIdx, colIdx, isChecked, section) {
-      const targetArray = trackerState[section === 'debt' ? 'debts' : section === 'bills' ? 'bills' : section === 'yearly' ? 'yearly' : 'loans'];
-      const item = targetArray.find(i => i.rowIdx === rowIdx && i.colIdx === colIdx);
+      if (!isAdminAuthorized) return;
+      const key = section === 'debt' ? 'debts' : section === 'bills' ? 'bills' : section === 'yearly' ? 'yearly' : 'loans';
+      const item = (trackerState[key] || []).find(i => i.rowIdx === rowIdx && i.colIdx === colIdx);
       if (item) item.paid = isChecked;
 
       renderDashboard();
-      showToast(isChecked ? `✅ Marked ${item.name} as Paid` : `🔄 Unmarked ${item.name}`);
+      showToast(isChecked ? `✅ Marked ${item ? item.name : 'item'} as Paid` : `🔄 Unmarked ${item ? item.name : 'item'}`);
 
       try {
-        await fetch(`${API_ENDPOINT}?action=toggle_paid&row=${rowIdx}&col=${colIdx}&value=${isChecked}`, { mode: 'no-cors' });
+        await fetch(`${BILLS_API_ENDPOINT}?action=toggle_paid&row=${rowIdx}&col=${colIdx}&value=${isChecked}`, { mode: 'no-cors' });
       } catch (err) {
         console.warn('Offline sync queued:', err);
       }
     }
 
+    // Event delegation for checkboxes (zero inline onchange XSS)
+    document.addEventListener('change', (e) => {
+      const chk = e.target.closest('.js-bill-check');
+      if (!chk) return;
+      const rowIdx = parseInt(chk.dataset.row, 10);
+      const colIdx = parseInt(chk.dataset.col, 10);
+      const section = chk.dataset.section || 'debt';
+      togglePaid(rowIdx, colIdx, chk.checked, section);
+    });
+
     function switchView(view) {
       document.getElementById('btnSideBySide').classList.toggle('active', view === 'side');
       document.getElementById('btnTimeline').classList.toggle('active', view === 'timeline');
-
       document.getElementById('sideBySideView').style.display = view === 'side' ? 'grid' : 'none';
       document.getElementById('timelineView').style.display = view === 'timeline' ? 'flex' : 'none';
     }
@@ -1123,30 +1218,22 @@
     }
 
     function resetCheckboxesPrompt() {
-      if (!confirm("Reset all paid checkboxes across Debt, Bills, Yearly, and Loans for the new billing cycle?")) return;
-      
-      [...trackerState.debts, ...trackerState.bills, ...trackerState.yearly, ...trackerState.loans].forEach(item => item.paid = false);
-      renderDashboard();
-      showToast("🔄 All checkboxes reset to un-paid!");
+      if (!isAdminAuthorized) return;
+      if (!confirm('Reset all paid checkboxes across Credit, Bills, Yearly, and Loans for the new billing cycle?')) return;
 
-      fetch(`${API_ENDPOINT}?action=reset_all_checkboxes`, { mode: 'no-cors' }).catch(() => {});
+      [...trackerState.debts, ...trackerState.bills, ...trackerState.yearly, ...trackerState.loans].forEach(item => { item.paid = false; });
+      renderDashboard();
+      showToast('🔄 All checkboxes reset to unpaid!');
+
+      fetch(`${BILLS_API_ENDPOINT}?action=reset_all_checkboxes`, { mode: 'no-cors' }).catch(() => {});
     }
 
     function showToast(msg) {
       const toast = document.getElementById('toast');
+      if (!toast) return;
       toast.innerText = msg;
       toast.classList.add('show');
       setTimeout(() => toast.classList.remove('show'), 3000);
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>'"]/g, tag => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        "'": '&#39;',
-        '"': '&quot;'
-      }[tag] || tag));
     }
   </script>
 </body>

@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>BDC Vault | Account Application & Underwriting</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://*.firebaseio.com https://*.googleapis.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self';">
+  <title>BDC Vault | Account Application &amp; Underwriting</title>
   
   <!-- PWA & Mobile Web App Meta -->
   <link rel="manifest" href="manifest.json">
@@ -35,6 +36,7 @@
       padding: 10px 0;
       border-bottom: 1px solid rgba(255, 255, 255, 0.07);
       font-size: 0.9rem;
+      gap: 10px;
     }
     .receipt-row:last-child {
       border-bottom: none;
@@ -45,45 +47,48 @@
     .receipt-val {
       color: white;
       font-weight: 700;
+      text-align: right;
     }
   </style>
 </head>
 <body>
 
-  <div class="container" style="max-width:500px; padding-top:40px;">
+  <div class="container" style="max-width:520px; padding-top:32px;">
     
     <div style="text-align:center; margin-bottom:24px;">
-      <div style="display:inline-block; background:linear-gradient(135deg, #a855f7, #6366f1); color:white; width:48px; height:48px; line-height:48px; border-radius:14px; font-size:24px; box-shadow:0 0 15px rgba(168,85,247,0.4);">💎</div>
-      <h2 style="font-family:var(--font-heading); font-size:1.6rem; color:white; margin-top:8px;">BDC Vault <span class="bdc-version-tag" style="font-size:0.75rem; background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:1px 6px; border-radius:6px; font-weight:700; margin-left:4px;">v4.11.0</span></h2>
-      <p style="color:var(--text-muted); font-size:0.88rem;">Private Capital Account & Loan Application</p>
+      <div style="display:inline-flex; align-items:center; justify-content:center; background:linear-gradient(135deg, #a855f7, #6366f1); color:white; width:48px; height:48px; border-radius:14px; font-size:24px; box-shadow:0 0 15px rgba(168,85,247,0.4);">💎</div>
+      <h1 style="font-family:var(--font-heading); font-size:clamp(1.6rem, 5vw, 2rem); color:white; margin-top:10px;">
+        BDC Vault <span class="bdc-version-tag" style="font-size:0.75rem; background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:2px 7px; border-radius:6px; font-weight:700; margin-left:4px; vertical-align:middle;">v5.0.0</span>
+      </h1>
+      <p style="color:var(--text-muted); font-size:0.9rem; margin-top:4px;">Private Capital Account &amp; Loan Application</p>
     </div>
 
     <!-- APPLICATION FORM CARD -->
     <div class="card" id="applyCard">
       <div id="applyFormContainer">
-        <h3 style="font-family:var(--font-heading); font-size:1.3rem; margin-bottom:6px; color:white; text-align:center;">Request Credit Line</h3>
-        <p style="color:var(--text-muted); font-size:0.85rem; text-align:center; margin-bottom:20px;">
+        <h2 style="font-family:var(--font-heading); font-size:1.3rem; margin-bottom:6px; color:white; text-align:center;">Request Credit Line</h2>
+        <p style="color:var(--text-muted); font-size:0.86rem; text-align:center; margin-bottom:20px;">
           Submit your information to apply for a private capital tracking account.
         </p>
 
         <form onsubmit="handleApply(event)" id="applicationForm">
           <div class="form-group">
-            <label>Full Legal Name</label>
+            <label for="applyName">Full Legal Name</label>
             <input type="text" id="applyName" placeholder="e.g. Jane Doe" required autocomplete="name">
           </div>
 
           <div class="form-group">
-            <label>Email Address</label>
+            <label for="applyEmail">Email Address</label>
             <input type="email" id="applyEmail" placeholder="e.g. jane@example.com" required autocomplete="email">
           </div>
 
           <div class="form-group">
-            <label>Requested Starting Principal ($)</label>
+            <label for="applyPrincipal">Requested Starting Principal ($)</label>
             <input type="number" id="applyPrincipal" placeholder="e.g. 5000" min="0" step="100" required>
           </div>
 
           <div class="form-group">
-            <label>Notes / Purpose (Optional)</label>
+            <label for="applyNotes">Notes / Purpose (Optional)</label>
             <input type="text" id="applyNotes" placeholder="e.g. Personal loan, emergency expenses, etc.">
           </div>
 
@@ -94,10 +99,10 @@
         </form>
       </div>
 
-      <!-- SUCCESS CONFIRMATION RECEIPT (Rendered on submission) -->
+      <!-- SUCCESS CONFIRMATION RECEIPT -->
       <div id="applyReceiptContainer" style="display:none; text-align:center;">
         <div style="font-size:44px; margin-bottom:12px;">✅</div>
-        <h3 style="font-family:var(--font-heading); font-size:1.4rem; color:white; margin-bottom:6px;">Application Submitted!</h3>
+        <h2 style="font-family:var(--font-heading); font-size:1.4rem; color:white; margin-bottom:6px;">Application Submitted!</h2>
         <p style="color:#34d399; font-size:0.9rem; margin-bottom:20px; font-weight:600;">
           Your application has been received and queued for Underwriting Review.
         </p>
@@ -132,18 +137,18 @@
           3. You can then log into your private 24/7 statement portal.
         </div>
 
-        <button onclick="resetApplyForm()" class="btn-primary" style="width:100%; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); color:white;">
+        <button type="button" onclick="resetApplyForm()" class="btn-primary" style="width:100%; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); color:white;">
           Submit Another Application
         </button>
       </div>
     </div>
 
-    <div style="text-align:center; margin-top:20px;">
-      <a href="index.html" class="nav-link" style="color:var(--text-muted); font-size:0.88rem; text-decoration:none;">← Return to BDC Vault Portal</a>
+    <div style="text-align:center; margin-top:16px;">
+      <a href="index.html" class="nav-link" style="color:var(--text-muted); font-size:0.9rem;">← Return to BDC Vault Portal</a>
     </div>
 
     <footer>
-      &copy; 2026 BDC Vault <span class="bdc-version-tag" style="color:#c084fc; font-weight:700; cursor:pointer;">v4.11.0</span> &bull; Private Account Application
+      &copy; 2026 BDC Vault <span class="bdc-version-tag" style="color:#c084fc; font-weight:700; cursor:pointer;">v5.0.0</span> &bull; Private Account Application
     </footer>
 
   </div>
@@ -163,14 +168,14 @@
 
       if (!name || !email) {
         status.style.display = 'block';
-        status.style.background = 'rgba(239, 68, 68, 0.15)';
-        status.style.color = '#f87171';
+        status.style.background = 'rgba(244, 63, 94, 0.15)';
+        status.style.color = '#fb7185';
         status.innerText = '❌ Please provide both your full name and email address.';
         return;
       }
 
       btn.disabled = true;
-      btn.innerHTML = '⏳ Submitting to Underwriting...';
+      btn.innerText = '⏳ Submitting to Underwriting...';
       status.style.display = 'none';
 
       try {
@@ -182,7 +187,6 @@
         });
 
         if (res && res.success) {
-          // Render receipt
           document.getElementById('applyFormContainer').style.display = 'none';
           document.getElementById('applyReceiptContainer').style.display = 'block';
           
@@ -193,19 +197,19 @@
           document.getElementById('applicationForm').reset();
         } else {
           btn.disabled = false;
-          btn.innerHTML = '🚀 Submit Application';
+          btn.innerText = '🚀 Submit Application';
           status.style.display = 'block';
-          status.style.background = 'rgba(239, 68, 68, 0.15)';
-          status.style.color = '#f87171';
+          status.style.background = 'rgba(244, 63, 94, 0.15)';
+          status.style.color = '#fb7185';
           status.innerText = res && res.message ? `❌ ${res.message}` : '❌ Application submission failed. Please check your connection and try again.';
         }
       } catch (err) {
         console.error("Application error:", err);
         btn.disabled = false;
-        btn.innerHTML = '🚀 Submit Application';
+        btn.innerText = '🚀 Submit Application';
         status.style.display = 'block';
-        status.style.background = 'rgba(239, 68, 68, 0.15)';
-        status.style.color = '#f87171';
+        status.style.background = 'rgba(244, 63, 94, 0.15)';
+        status.style.color = '#fb7185';
         status.innerText = '❌ Network connection error. Please try again.';
       }
     }
@@ -215,9 +219,8 @@
       document.getElementById('applyFormContainer').style.display = 'block';
       const btn = document.getElementById('applyBtn');
       btn.disabled = false;
-      btn.innerHTML = '🚀 Submit Application';
-      const status = document.getElementById('applyStatus');
-      status.style.display = 'none';
+      btn.innerText = '🚀 Submit Application';
+      document.getElementById('applyStatus').style.display = 'none';
     }
   </script>
 </body>

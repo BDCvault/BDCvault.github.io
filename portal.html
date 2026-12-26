@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://*.firebaseio.com https://*.googleapis.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self';">
   <title>BDC Vault | Client Statement Portal</title>
   
   <!-- PWA & Mobile Web App Meta -->
@@ -21,82 +22,266 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <link rel="stylesheet" href="styles.css">
   <style>
-    .tx-item {
+    .portal-container {
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 18px;
+    }
+    .portal-pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(168, 85, 247, 0.16);
+      color: #d8b4fe;
+      border: 1px solid rgba(168, 85, 247, 0.38);
+      white-space: nowrap;
+    }
+    .portal-pill-emerald {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.38);
+    }
+    .btn-signout {
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      color: #fda4af;
+      padding: 8px 14px;
+      min-height: 38px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .btn-signout:hover {
+      background: rgba(244, 63, 94, 0.28);
+      color: white;
+    }
+
+    /* Cycle Paid Banner */
+    .cycle-paid-banner {
+      display: none;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(6, 78, 59, 0.35));
+      border: 1px solid rgba(16, 185, 129, 0.48);
+      border-radius: 18px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Top 3-Card Hero Summary Grid */
+    .portal-hero-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .hero-metric-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+    }
+    .hero-metric-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .hero-metric-val {
+      font-family: var(--font-heading);
+      font-size: clamp(1.65rem, 3.6vw, 2.25rem);
+      font-weight: 800;
+      color: white;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+    }
+    .hero-metric-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    /* Middle 2-Column Simulator + Quick Pay Grid */
+    .portal-mid-grid {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 16px;
+      margin-bottom: 18px;
+      align-items: stretch;
+    }
+    .portal-panel {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .panel-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 14px 0;
-      border-bottom: 1px solid var(--border-color);
-    }
-    .tx-item:last-child { border-bottom: none; }
-    .tx-amount.Payment { color: #34d399; }
-    .tx-amount.Loan, .tx-amount.Interest, .tx-amount.Fee, .tx-amount.Bill, .tx-amount.Invoice, .tx-amount.tx-charge { color: #fb7185; }
-    .btn-signout {
-      background: rgba(239, 68, 68, 0.12);
-      border: 1px solid rgba(239, 68, 68, 0.3);
-      color: #fca5a5;
-      padding: 6px 14px;
-      border-radius: 8px;
-      font-weight: 600;
-      font-size: 0.82rem;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-    .btn-signout:hover {
-      background: rgba(239, 68, 68, 0.25);
-      color: white;
-    }
-    .client-kpi-strip {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 10px;
-      margin-top: 18px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border-color);
+      flex-wrap: wrap;
     }
-    .client-kpi-box {
-      background: rgba(15, 23, 42, 0.65);
+    .panel-title {
+      font-family: var(--font-heading);
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #e2e8f0;
+      margin: 0;
+    }
+
+    /* Payoff Simulator Slider */
+    .sim-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      min-height: 8px;
+      padding: 0;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #6366f1, #a855f7, #10b981);
+      outline: none;
+      cursor: pointer;
+    }
+    .sim-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #a855f7;
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.7);
+      cursor: pointer;
+    }
+    .sim-range::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #a855f7;
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.7);
+      cursor: pointer;
+    }
+    .sim-stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .sim-stat-box {
+      background: rgba(9, 13, 22, 0.65);
       border: 1px solid var(--border-color);
       border-radius: 12px;
-      padding: 10px 8px;
+      padding: 12px;
     }
-    .client-kpi-label {
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
+    .sim-stat-label {
+      font-size: 0.74rem;
       color: var(--text-muted);
-      font-weight: 700;
+      font-weight: 600;
     }
-    .client-kpi-val {
+    .sim-stat-val {
       font-family: var(--font-heading);
-      font-size: 1.08rem;
+      font-size: 1.2rem;
       font-weight: 800;
       color: white;
       margin-top: 3px;
       font-variant-numeric: tabular-nums;
     }
-    .pay-action-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
-      margin-bottom: 20px;
+
+    /* Quick Pay Pre-Filled Buttons */
+    .quick-pay-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .quick-pay-chip {
+      min-height: 38px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: rgba(9, 13, 22, 0.7);
+      color: #cbd5e1;
+      border: 1px solid var(--border-color);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .quick-pay-chip.active {
+      background: rgba(168, 85, 247, 0.22);
+      border-color: rgba(168, 85, 247, 0.6);
+      color: white;
     }
     .pay-method-row {
       display: flex;
-      gap: 6px;
+      gap: 8px;
       align-items: stretch;
     }
-    .pay-method-row > a {
+    .pay-method-btn {
       flex: 1;
       min-width: 0;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.18s ease;
+      font-variant-numeric: tabular-nums;
+    }
+    .pay-btn-cashapp {
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      color: #6ee7b7;
+    }
+    .pay-btn-cashapp:hover {
+      background: rgba(16, 185, 129, 0.3);
+      color: white;
+      transform: translateY(-1px);
+    }
+    .pay-btn-venmo {
+      background: rgba(99, 102, 241, 0.2);
+      border: 1px solid rgba(99, 102, 241, 0.55);
+      color: #c7d2fe;
+    }
+    .pay-btn-venmo:hover {
+      background: rgba(99, 102, 241, 0.34);
+      color: white;
+      transform: translateY(-1px);
     }
     .btn-copy-handle {
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.06);
       border: 1px solid var(--border-color);
       color: #e2e8f0;
       border-radius: 12px;
       padding: 0 12px;
-      font-size: 0.78rem;
+      min-height: 44px;
+      font-size: 0.8rem;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
@@ -106,18 +291,80 @@
       background: rgba(168, 85, 247, 0.22);
       border-color: rgba(168, 85, 247, 0.5);
     }
+
+    /* Pending Reported Payments Strip */
+    .pending-strip {
+      display: none;
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      border-radius: 16px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pending-strip-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.88rem;
+      color: #fde68a;
+    }
+
+    /* KPI Mini Strip + Ledger */
+    .client-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .client-kpi-box {
+      background: rgba(18, 24, 38, 0.72);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .client-kpi-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+    .client-kpi-val {
+      font-family: var(--font-heading);
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: white;
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .tx-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .tx-item:last-child { border-bottom: none; }
+    .tx-amount.Payment { color: #10b981; }
+    .tx-amount.tx-charge { color: #f43f5e; }
     .client-filter-pills {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
       margin-bottom: 14px;
     }
     .client-filter-pill {
-      padding: 6px 12px;
-      border-radius: 9px;
-      font-size: 0.78rem;
+      min-height: 38px;
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-size: 0.82rem;
       font-weight: 600;
-      background: rgba(15, 23, 42, 0.7);
+      background: rgba(9, 13, 22, 0.75);
       color: var(--text-muted);
       border: 1px solid var(--border-color);
       cursor: pointer;
@@ -130,37 +377,60 @@
     }
     .tx-badge-pill {
       display: inline-block;
-      padding: 2px 7px;
+      padding: 3px 8px;
       border-radius: 6px;
-      font-size: 0.72rem;
+      font-size: 0.74rem;
       font-weight: 700;
     }
     .tx-badge-pay { background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.28); }
-    .tx-badge-fee { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.28); }
-    .tx-badge-int { background: rgba(245, 158, 11, 0.14); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.28); }
+    .tx-badge-fee { background: rgba(244, 63, 94, 0.14); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.28); }
+    .tx-badge-int { background: rgba(251, 191, 36, 0.14); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.28); }
     .tx-badge-chg { background: rgba(168, 85, 247, 0.15); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.3); }
-    @media (max-width: 480px) {
+
+    @media (max-width: 820px) {
+      .portal-hero-grid {
+        grid-template-columns: 1fr;
+      }
+      .portal-mid-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 540px) {
+      .portal-container {
+        padding: 0 12px;
+      }
       .client-kpi-strip {
         grid-template-columns: 1fr;
+      }
+      .portal-panel,
+      .hero-metric-card {
+        padding: 18px 14px;
+      }
+      .signed-in-text {
+        display: none;
       }
     }
   </style>
 </head>
 <body>
 
-  <div class="container" style="max-width:640px;">
+  <div class="portal-container">
     
     <!-- NAVBAR -->
     <nav class="navbar">
       <a href="index.html" class="brand">
         <div class="brand-logo">💎</div>
         <div>
-          <div class="brand-title">BDC Vault <span class="bdc-version-tag" style="font-size:0.75rem; background:rgba(168,85,247,0.2); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:1px 6px; border-radius:6px; font-weight:700; margin-left:4px;">v4.21.0</span></div>
-          <span class="brand-sub">Private Client Portal</span>
+          <div class="brand-title">
+            BDC Vault
+            <span class="portal-pill">Borrower Portal</span>
+            <span class="bdc-version-tag portal-pill portal-pill-emerald">v5.0.0</span>
+          </div>
         </div>
       </a>
-      <div style="display:flex; gap:12px; align-items:center;">
-        <button class="btn-signout" id="btnClientSignOut" onclick="clientSignOut()">🚪 Sign Out</button>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <span class="signed-in-text" style="font-size:0.84rem; color:var(--text-muted);">Signed in: <strong id="navClientName" style="color:white;">—</strong></span>
+        <button type="button" class="btn-signout" id="btnClientSignOut" onclick="clientSignOut()">Sign Out</button>
       </div>
     </nav>
 
@@ -169,91 +439,170 @@
       <div style="font-size:0.86rem; color:white; font-weight:600;">
         👁️ Admin Preview Mode &mdash; Viewing as <strong id="adminPreviewClientName" style="color:#d8b4fe;"></strong>
       </div>
-      <button type="button" id="btnBackToAdmin" onclick="returnToAdminPortal()" style="background:linear-gradient(135deg, #a855f7, #6366f1); color:white; border:none; padding:8px 14px; border-radius:10px; font-size:0.82rem; font-weight:700; cursor:pointer;">
+      <button type="button" id="btnBackToAdmin" onclick="returnToAdminPortal()" style="background:linear-gradient(135deg, #a855f7, #6366f1); color:white; border:none; min-height:38px; padding:8px 14px; border-radius:10px; font-size:0.84rem; font-weight:700; cursor:pointer;">
         ← Back to Admin
       </button>
     </div>
 
-    <div id="loader" style="text-align:center; padding:40px; color:var(--primary-purple); font-weight:600;">
-      ⏳ Decrypting account ledger...
+    <div id="loader" style="text-align:center; padding:44px; color:var(--primary-purple); font-weight:600;">
+      ⏳ Verifying signed session &amp; decrypting account ledger...
     </div>
 
     <div id="portalContent" style="display:none;">
 
       <!-- OFFLINE / API ERROR BANNER -->
-      <div id="portalErrorBanner" style="display:none; background:rgba(239,68,68,0.14); border:1px solid rgba(239,68,68,0.4); border-radius:14px; padding:12px 16px; margin-bottom:16px; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <div style="font-size:0.84rem; color:#fca5a5; font-weight:600;">
-          ⚠️ Unable to reach live ledger server. Showing no fabricated figures.
+      <div id="portalErrorBanner" style="display:none; background:rgba(244,63,94,0.14); border:1px solid rgba(244,63,94,0.4); border-radius:14px; padding:12px 16px; margin-bottom:16px; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div style="font-size:0.86rem; color:#fda4af; font-weight:600;">
+          ⚠️ Unable to reach live ledger server. No fabricated figures are shown.
         </div>
-        <button type="button" onclick="loadClientPortalData()" style="background:rgba(239,68,68,0.25); color:white; border:1px solid rgba(239,68,68,0.5); padding:6px 12px; border-radius:8px; font-size:0.8rem; font-weight:700; cursor:pointer;">🔄 Retry</button>
+        <button type="button" onclick="loadClientPortalData()" style="background:rgba(244,63,94,0.25); color:white; border:1px solid rgba(244,63,94,0.5); min-height:38px; padding:6px 14px; border-radius:8px; font-size:0.82rem; font-weight:700; cursor:pointer;">🔄 Retry</button>
       </div>
 
-      <!-- BALANCE CARD -->
-      <div class="card" style="text-align:center; padding:30px 22px;">
-        <div style="font-size:0.85rem; text-transform:uppercase; letter-spacing:1.5px; color:var(--text-muted); font-weight:600; margin-bottom:8px;" id="clientHeader">
-          Account Statement
+      <!-- PAYMENT RECEIVED — CURRENT CYCLE PAID BANNER -->
+      <div id="cyclePaidBanner" class="cycle-paid-banner">
+        <div>
+          <div style="font-family:var(--font-heading); font-size:1.05rem; font-weight:800; color:#34d399;">
+            ✅ Payment Received — Current Cycle Paid
+          </div>
+          <div id="cyclePaidSubtext" style="font-size:0.84rem; color:#d1fae5; margin-top:3px;">
+            Thank you! No late fee will apply before the 11th. Next cycle opens next month.
+          </div>
         </div>
-        <div style="font-family:var(--font-heading); font-size:3.2rem; font-weight:800; color:white; margin:6px 0 16px; font-variant-numeric:tabular-nums;" id="clientBalance">
-          $0.00
-        </div>
-        
-        <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
-          <span class="badge badge-date" id="asOfDate">As of Today</span>
-          <span class="badge badge-due" id="dueDateBadge">Next Due: Loading...</span>
+        <span class="badge badge-paid" style="font-weight:800;">On Time</span>
+      </div>
+
+      <!-- TOP 3-CARD HERO SUMMARY -->
+      <div class="portal-hero-grid">
+        <div class="hero-metric-card">
+          <div class="hero-metric-label" id="clientHeader">Current Balance</div>
+          <div class="hero-metric-val" id="clientBalance">$0.00</div>
+          <div class="hero-metric-sub" id="balanceSubNote">Overpayments show emerald credit</div>
+          <!-- Progress bar when startingPrincipal > 0 -->
+          <div id="progressSection" style="display:none; margin-top:12px; padding-top:10px; border-top:1px solid var(--border-color);">
+            <div style="background:rgba(255,255,255,0.08); height:8px; border-radius:20px; overflow:hidden; margin-bottom:6px;">
+              <div id="progressBar" style="height:100%; width:0%; background:linear-gradient(90deg, #6366f1, #a855f7, #10b981); border-radius:20px; transition:width 1s;"></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:0.74rem; color:var(--text-muted); font-weight:600;">
+              <span id="progressText">0% Paid Off</span>
+              <span id="principalText">Principal</span>
+            </div>
+          </div>
         </div>
 
-        <!-- 3-CARD MINI SUMMARY STRIP -->
-        <div class="client-kpi-strip">
-          <div class="client-kpi-box">
-            <div class="client-kpi-label">Total Paid</div>
-            <div class="client-kpi-val" id="clientKpiPaid" style="color:#34d399;">$0.00</div>
-          </div>
-          <div class="client-kpi-box">
-            <div class="client-kpi-label">Total Charged</div>
-            <div class="client-kpi-val" id="clientKpiCharged">$0.00</div>
-          </div>
-          <div class="client-kpi-box">
-            <div class="client-kpi-label">Last Payment</div>
-            <div class="client-kpi-val" id="clientKpiLastPay" style="font-size:0.95rem; margin-top:5px;">—</div>
-          </div>
+        <div class="hero-metric-card">
+          <div class="hero-metric-label">Monthly Interest Rate</div>
+          <div class="hero-metric-val" id="clientAprValue" style="color:#a855f7;">27.90% APR</div>
+          <div class="hero-metric-sub" id="clientAprSub">Idempotent monthly billing</div>
         </div>
 
-        <!-- PROGRESS BAR -->
-        <div id="progressSection" style="display:none; margin-top:16px; padding-top:14px; border-top:1px solid var(--border-color);">
-          <div style="background:rgba(255,255,255,0.08); height:10px; border-radius:20px; overflow:hidden; margin-bottom:8px;">
-            <div id="progressBar" style="height:100%; width:0%; background:linear-gradient(90deg, #6366f1, #a855f7, #10b981); border-radius:20px; transition:width 1.5s;"></div>
-          </div>
-          <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--text-muted); font-weight:600;">
-            <span id="progressText">0% Paid Off</span>
-            <span id="principalText">Starting Principal</span>
-          </div>
+        <div class="hero-metric-card">
+          <div class="hero-metric-label">Next Due Date</div>
+          <div class="hero-metric-val" id="dueDateHeadline" style="color:#fbbf24;">Before 11th</div>
+          <div class="hero-metric-sub" id="dueDateBadge">As of Today</div>
         </div>
       </div>
 
-      <!-- QUICK PAY ACTION STRIP (ABOVE TRANSACTIONS) -->
-      <div class="pay-action-grid" id="actionButtons">
-        <div class="pay-method-row">
-          <a href="https://cash.app/$BrianDivaCox" target="_blank" class="btn-cashapp" style="margin:0;">
-            💸 Pay Cash App ($BrianDivaCox)
-          </a>
-          <button type="button" class="btn-copy-handle" onclick="copyPaymentHandle('$BrianDivaCox', this)" title="Copy $BrianDivaCox">📋 Copy</button>
+      <!-- MIDDLE 2-COLUMN: INTERACTIVE PAYOFF SIMULATOR + QUICK PAY (PRE-FILLED) -->
+      <div class="portal-mid-grid" id="actionButtons">
+        <!-- INTERACTIVE 27.9% APR PAYOFF & SAVINGS SIMULATOR -->
+        <div class="portal-panel">
+          <div>
+            <div class="panel-head" style="margin-bottom:14px;">
+              <h2 class="panel-title">Interactive Payoff Simulator</h2>
+              <span class="portal-pill" id="simAprBadge">27.9% APR</span>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+              <div style="font-size:0.92rem; color:#e2e8f0; font-weight:700;">
+                Monthly Payment: <strong id="simMonthlyVal" style="color:white; font-family:var(--font-heading); font-size:1.05rem;">$250 / mo</strong>
+              </div>
+              <span id="simSavingsPill" style="font-size:0.84rem; font-weight:800; color:#10b981;">Save $0.00 interest</span>
+            </div>
+
+            <input type="range" id="simSlider" class="sim-range" min="25" max="1000" step="5" value="250" aria-label="Monthly payment simulator slider">
+            <div style="display:flex; justify-content:space-between; font-size:0.74rem; color:var(--text-muted); margin-top:6px;">
+              <span id="simMinLabel">Min: $25</span>
+              <span id="simMaxLabel">Payoff: $1,000</span>
+            </div>
+          </div>
+
+          <div class="sim-stats-grid">
+            <div class="sim-stat-box">
+              <div class="sim-stat-label">Est. Payoff Time</div>
+              <div class="sim-stat-val" id="simMonthsVal">—</div>
+            </div>
+            <div class="sim-stat-box">
+              <div class="sim-stat-label">Total Interest</div>
+              <div class="sim-stat-val" id="simInterestVal" style="color:#d8b4fe;">$0.00</div>
+            </div>
+          </div>
         </div>
-        <div class="pay-method-row">
-          <a href="https://venmo.com/u/BrianDivaCox" target="_blank" style="background:#008CFF; color:white; padding:14px; border-radius:12px; font-weight:700; text-decoration:none; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 15px rgba(0,140,255,0.25);">
-            📱 Pay Venmo (@BrianDivaCox)
-          </a>
-          <button type="button" class="btn-copy-handle" onclick="copyPaymentHandle('@BrianDivaCox', this)" title="Copy @BrianDivaCox">📋 Copy</button>
+
+        <!-- QUICK PAY (PRE-FILLED) -->
+        <div class="portal-panel">
+          <div>
+            <div class="panel-head" style="margin-bottom:10px;">
+              <h2 class="panel-title">Quick Pay (Pre-Filled)</h2>
+              <span class="portal-pill portal-pill-emerald">INSTANT</span>
+            </div>
+            <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">
+              Tap to open Cash App or Venmo with your chosen payment or full balance pre-filled:
+            </p>
+
+            <div class="quick-pay-chips" style="margin-bottom:12px;">
+              <button type="button" id="chipUseSim" class="quick-pay-chip active" onclick="setQuickPayMode('sim')">Simulator Amount</button>
+              <button type="button" id="chipUseFull" class="quick-pay-chip" onclick="setQuickPayMode('full')">Full Balance</button>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div class="pay-method-row">
+                <a id="cashAppPayLink" href="https://cash.app/$BrianDivaCox" target="_blank" rel="noopener noreferrer" class="pay-method-btn pay-btn-cashapp">
+                  💸 Cash App &bull; $0.00
+                </a>
+                <button type="button" class="btn-copy-handle" onclick="copyPaymentHandle('$BrianDivaCox', this)" title="Copy $BrianDivaCox">📋 Copy</button>
+              </div>
+              <div class="pay-method-row">
+                <a id="venmoPayLink" href="https://venmo.com/u/BrianDivaCox" target="_blank" rel="noopener noreferrer" class="pay-method-btn pay-btn-venmo">
+                  📱 Venmo &bull; $0.00
+                </a>
+                <button type="button" class="btn-copy-handle" onclick="copyPaymentHandle('@BrianDivaCox', this)" title="Copy @BrianDivaCox">📋 Copy</button>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="btn-primary" id="btnOpenReportPayment" onclick="openReportPaymentModal()" style="width:100%; min-height:44px; font-size:0.95rem; padding:12px;">
+            📤 I Sent a Payment — Notify Admin
+          </button>
         </div>
-        <button class="btn-primary" id="btnOpenReportPayment" onclick="openReportPaymentModal()" style="grid-column: 1 / -1; background: linear-gradient(135deg, #10b981 0%, #059669 100%); box-shadow: 0 4px 15px rgba(16, 185, 129, 0.35); font-size:1rem; padding:14px;">
-          📤 I Sent a Payment (Report for Credit)
-        </button>
       </div>
 
-      <!-- TRANSACTIONS LEDGER -->
-      <div class="card">
+      <!-- PENDING REPORTED PAYMENTS STATUS STRIP -->
+      <div id="pendingPaymentsStrip" class="pending-strip"></div>
+
+      <!-- 3-CARD ACCOUNT TOTALS STRIP -->
+      <div class="client-kpi-strip">
+        <div class="client-kpi-box">
+          <div class="client-kpi-label">Total Paid</div>
+          <div class="client-kpi-val" id="clientKpiPaid" style="color:#10b981;">$0.00</div>
+        </div>
+        <div class="client-kpi-box">
+          <div class="client-kpi-label">Total Charged</div>
+          <div class="client-kpi-val" id="clientKpiCharged">$0.00</div>
+        </div>
+        <div class="client-kpi-box">
+          <div class="client-kpi-label">Last Payment</div>
+          <div class="client-kpi-val" id="clientKpiLastPay" style="font-size:1rem;">—</div>
+        </div>
+      </div>
+
+      <!-- ACCOUNT LEDGER HISTORY -->
+      <div class="card" style="padding:24px 22px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
-          <h3 style="font-family:var(--font-heading); font-size:1.2rem; margin:0; color:white;">Transaction History</h3>
-          <button type="button" id="btnDownloadPdf" onclick="downloadPDF()" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); color:#e2e8f0; padding:7px 12px; border-radius:10px; font-size:0.8rem; font-weight:600; cursor:pointer;">
+          <div>
+            <h2 style="font-family:var(--font-heading); font-size:1.15rem; margin:0; color:white; letter-spacing:0.3px;">Account Ledger History</h2>
+            <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;" id="asOfDate">Signed Token Verified &bull; Read-Only</div>
+          </div>
+          <button type="button" id="btnDownloadPdf" onclick="downloadPDF()" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); color:#e2e8f0; min-height:38px; padding:8px 14px; border-radius:10px; font-size:0.82rem; font-weight:600; cursor:pointer;">
             📑 PDF Statement
           </button>
         </div>
@@ -265,26 +614,24 @@
           <button type="button" id="cFilter_Fee" class="client-filter-pill" onclick="setClientFilter('Fee')">Fees &amp; Interest</button>
         </div>
 
-        <div id="txList">
-          <!-- Injected -->
-        </div>
+        <div id="txList"></div>
       </div>
 
       <!-- REPORT PAYMENT MODAL OVERLAY -->
       <div id="reportPaymentModal" class="modal-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); backdrop-filter:blur(10px); z-index:99999; justify-content:center; align-items:center; padding:16px; box-sizing:border-box;">
         <div class="card" style="max-width:440px; width:100%; margin:0; border:1px solid rgba(168,85,247,0.5); box-shadow:0 25px 60px rgba(0,0,0,0.8); position:relative; box-sizing:border-box;">
-          <button onclick="closeReportPaymentModal()" style="position:absolute; top:16px; right:16px; background:none; border:none; color:var(--text-muted); font-size:1.6rem; cursor:pointer; line-height:1;">&times;</button>
+          <button type="button" onclick="closeReportPaymentModal()" aria-label="Close modal" style="position:absolute; top:14px; right:14px; background:none; border:none; color:var(--text-muted); font-size:1.6rem; min-width:38px; min-height:38px; cursor:pointer; line-height:1;">&times;</button>
           
           <div style="text-align:center; margin-bottom:18px;">
-            <div style="font-size:2.4rem; margin-bottom:6px;">📤</div>
+            <div style="font-size:2.2rem; margin-bottom:6px;">📤</div>
             <h3 style="font-family:var(--font-heading); color:white; font-size:1.3rem; margin:0;">Report Sent Payment</h3>
-            <p style="color:var(--text-muted); font-size:0.82rem; margin-top:4px;">Notify administration to verify and credit your ledger balance.</p>
+            <p style="color:var(--text-muted); font-size:0.84rem; margin-top:4px;">Notify administration to verify and credit your ledger balance.</p>
           </div>
 
           <form id="reportPaymentForm" onsubmit="handleReportPaymentSubmit(event)">
             <div class="form-group" style="margin-bottom:14px; text-align:left;">
-              <label style="display:block; font-size:0.8rem; color:#cbd5e1; font-weight:600; margin-bottom:6px;">Payment Method</label>
-              <select id="reportPmtMethod" style="width:100%; padding:12px; background:rgba(15,23,42,0.9); border:1px solid var(--border-color); border-radius:10px; color:white; font-weight:600; box-sizing:border-box;">
+              <label for="reportPmtMethod">Payment Method</label>
+              <select id="reportPmtMethod">
                 <option value="Cash App">💸 Cash App ($BrianDivaCox)</option>
                 <option value="Venmo">📱 Venmo (@BrianDivaCox)</option>
               </select>
@@ -292,15 +639,15 @@
 
             <div class="form-group" style="margin-bottom:14px; text-align:left;">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;">
-                <label style="font-size:0.8rem; color:#cbd5e1; font-weight:600; margin:0;">Amount Sent ($)</label>
-                <button type="button" id="btnReportPayFull" onclick="fillFullBalanceInReportModal()" style="background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.4); color:#34d399; padding:3px 9px; border-radius:8px; font-size:0.74rem; font-weight:700; cursor:pointer;">✅ Pay Full Balance ($0.00)</button>
+                <label for="reportPmtAmount" style="margin:0;">Amount Sent ($)</label>
+                <button type="button" id="btnReportPayFull" onclick="fillFullBalanceInReportModal()" style="background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.4); color:#34d399; min-height:36px; padding:4px 10px; border-radius:8px; font-size:0.76rem; font-weight:700; cursor:pointer;">✅ Pay Full Balance ($0.00)</button>
               </div>
-              <input type="number" step="0.01" id="reportPmtAmount" required placeholder="e.g. 150.00" style="width:100%; padding:12px; background:rgba(15,23,42,0.9); border:1px solid var(--border-color); border-radius:10px; color:white; font-weight:700; font-size:1.1rem; box-sizing:border-box;">
+              <input type="number" step="0.01" min="0.01" id="reportPmtAmount" required placeholder="e.g. 150.00" style="font-weight:700; font-size:1.08rem;">
             </div>
 
             <div class="form-group" style="margin-bottom:20px; text-align:left;">
-              <label style="display:block; font-size:0.8rem; color:#cbd5e1; font-weight:600; margin-bottom:6px;">Your Cashtag / Handle or Reference Note</label>
-              <input type="text" id="reportPmtRef" placeholder="e.g. $JohnDoe or Oct payment" style="width:100%; padding:12px; background:rgba(15,23,42,0.9); border:1px solid var(--border-color); border-radius:10px; color:white; box-sizing:border-box;">
+              <label for="reportPmtRef">Your Cashtag / Handle or Reference Note</label>
+              <input type="text" id="reportPmtRef" placeholder="e.g. $JohnDoe or monthly payment">
             </div>
 
             <button type="submit" id="btnSubmitReportPmt" class="btn-primary" style="width:100%; padding:14px; background:linear-gradient(135deg, #10b981 0%, #059669 100%); font-size:1rem; font-weight:700;">
@@ -312,7 +659,7 @@
           <div id="reportPaymentReceipt" style="display:none; text-align:center; padding:10px 0;">
             <div style="font-size:2.4rem; margin-bottom:8px;">✅</div>
             <h4 style="color:#34d399; font-size:1.2rem; margin:0 0 6px 0;">Payment Notice Received!</h4>
-            <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:16px; margin:14px 0; text-align:left; font-size:0.85rem;">
+            <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:16px; margin:14px 0; text-align:left; font-size:0.86rem;">
               <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
                 <span style="color:var(--text-muted);">Notice ID:</span>
                 <strong id="receiptNoticeId" style="color:#c084fc; font-family:monospace;">PMT-000000</strong>
@@ -327,13 +674,13 @@
               </div>
               <div style="display:flex; justify-content:space-between;">
                 <span style="color:var(--text-muted);">Status:</span>
-                <span style="background:rgba(234,179,8,0.15); color:#fde047; padding:2px 8px; border-radius:6px; font-weight:700; font-size:0.75rem;">PENDING VERIFICATION</span>
+                <span style="background:rgba(251,191,36,0.16); color:#fbbf24; padding:3px 8px; border-radius:6px; font-weight:700; font-size:0.75rem;">PENDING VERIFICATION</span>
               </div>
             </div>
-            <p style="color:var(--text-muted); font-size:0.8rem; line-height:1.4; margin-bottom:16px;">
+            <p style="color:var(--text-muted); font-size:0.82rem; line-height:1.4; margin-bottom:16px;">
               Your administrator has been notified. Your ledger running balance will be credited once the deposit is confirmed.
             </p>
-            <button onclick="closeReportPaymentModal()" class="btn-primary" style="width:100%; padding:12px;">Done</button>
+            <button type="button" onclick="closeReportPaymentModal()" class="btn-primary" style="width:100%; padding:12px;">Done</button>
           </div>
 
         </div>
@@ -342,7 +689,7 @@
     </div>
 
     <footer>
-      BDC Vault <span class="bdc-version-tag" style="color:#c084fc; font-weight:700; cursor:pointer;">v4.21.0</span> &bull; Official Client Portal
+      BDC Vault <span class="bdc-version-tag" style="color:#c084fc; font-weight:700; cursor:pointer;">v5.0.0</span> &bull; Official Client Portal
     </footer>
 
   </div>
@@ -350,60 +697,65 @@
   <script src="app.js"></script>
   <script src="pwa.js"></script>
   <script>
-    // 1. Enforce Mandatory Authentication (with Authorized Admin Preview Mode)
+    // 1. Enforce Mandatory Signed Token Authentication (or Signed Admin Preview Mode)
     const urlParams = new URLSearchParams(window.location.search);
-    const previewClient = urlParams.get('preview');
-    const adminAuthRaw = sessionStorage.getItem('bdc_admin_auth');
+    const previewClient = (urlParams.get('preview') || '').trim();
+    const adminToken = getAdminToken();
+    const clientToken = getClientToken();
     const sessionRaw = sessionStorage.getItem('bdc_client_session');
+
     let authenticatedClient = null;
-    let authenticatedEmail = null;
+    let authenticatedEmail = '';
     let isAdminPreview = false;
 
-    if (previewClient && adminAuthRaw) {
+    if (previewClient && adminToken) {
+      isAdminPreview = true;
+      authenticatedClient = previewClient;
+      const banner = document.getElementById('adminPreviewBanner');
+      const nameSpan = document.getElementById('adminPreviewClientName');
+      const signOutBtn = document.getElementById('btnClientSignOut');
+      if (banner) banner.style.display = 'flex';
+      if (nameSpan) nameSpan.innerText = previewClient;
+      if (signOutBtn) signOutBtn.style.display = 'none';
+    } else if (clientToken && sessionRaw) {
       try {
-        const adminSession = JSON.parse(adminAuthRaw);
-        if (adminSession && (adminSession.email || adminSession.displayName)) {
-          isAdminPreview = true;
-          authenticatedClient = previewClient;
-          authenticatedEmail = '';
-          const banner = document.getElementById('adminPreviewBanner');
-          const nameSpan = document.getElementById('adminPreviewClientName');
-          const signOutBtn = document.getElementById('btnClientSignOut');
-          if (banner) banner.style.display = 'flex';
-          if (nameSpan) nameSpan.innerText = previewClient;
-          if (signOutBtn) signOutBtn.style.display = 'none';
-        }
-      } catch(e) {}
-    }
-
-    if (!isAdminPreview) {
-      if (!sessionRaw) {
-        // Redirect unauthenticated visitor to login
-        window.location.replace('login.html?msg=unauthorized');
-      } else {
-        try {
-          const session = JSON.parse(sessionRaw);
+        const session = JSON.parse(sessionRaw);
+        if (session && session.clientName) {
           authenticatedClient = session.clientName;
           authenticatedEmail = session.email || '';
-          if (!authenticatedClient) {
-            window.location.replace('login.html?msg=unauthorized');
-          }
-        } catch(e) {
-          window.location.replace('login.html?msg=unauthorized');
         }
-      }
+      } catch (e) {}
     }
+
+    if (!authenticatedClient) {
+      clearClientSession();
+      window.location.replace('login.html?msg=unauthorized');
+    }
+
+    let cachedClientLedger = [];
+    let cachedPendingNotices = [];
+    let currentClientBalance = 0;
+    let currentClientApr = BANK_CONFIG.DEFAULT_APR;
+    let activeClientFilter = 'all';
+    let quickPayMode = 'sim'; // 'sim' | 'full'
+    let currentChosenPayAmount = 0;
 
     function returnToAdminPortal() {
       const target = authenticatedClient ? `?client=${encodeURIComponent(authenticatedClient)}` : '';
       window.location.href = `admin.html${target}#ledger`;
     }
 
+    function clientSignOut() {
+      clearClientSession();
+      window.location.href = 'login.html';
+    }
+
     function openReportPaymentModal() {
       const modal = document.getElementById('reportPaymentModal');
       document.getElementById('reportPaymentForm').style.display = 'block';
       document.getElementById('reportPaymentReceipt').style.display = 'none';
-      document.getElementById('reportPmtAmount').value = '';
+      const amtInput = document.getElementById('reportPmtAmount');
+      amtInput.value = currentChosenPayAmount > 0 ? currentChosenPayAmount.toFixed(2) : (currentClientBalance > 0 ? currentClientBalance.toFixed(2) : '');
       document.getElementById('reportPmtRef').value = '';
       modal.style.display = 'flex';
     }
@@ -417,7 +769,7 @@
       const btn = document.getElementById('btnSubmitReportPmt');
       const amount = parseFloat(document.getElementById('reportPmtAmount').value);
       const method = document.getElementById('reportPmtMethod').value;
-      const refNote = document.getElementById('reportPmtRef').value;
+      const refNote = document.getElementById('reportPmtRef').value.trim();
 
       if (!amount || amount <= 0) {
         alert('Please enter a valid amount greater than $0.');
@@ -428,24 +780,34 @@
       btn.innerText = 'Transmitting Notice...';
 
       try {
-        const payload = {
+        const res = await fetchBankApi('report_payment', {
           client: authenticatedClient,
           email: authenticatedEmail || '',
           amount: amount,
           method: method,
           ref: refNote
-        };
-
-        const res = await fetchBankApi('report_payment', payload);
+        });
         btn.disabled = false;
         btn.innerText = '⚡ Submit Payment Notice ➔';
 
         if (res && res.success) {
+          const noticeId = res.noticeId || 'PMT-PENDING';
           document.getElementById('reportPaymentForm').style.display = 'none';
-          document.getElementById('receiptNoticeId').innerText = res.noticeId || 'PMT-CONFIRMED';
+          document.getElementById('receiptNoticeId').innerText = noticeId;
           document.getElementById('receiptAmount').innerText = formatMoney(amount);
           document.getElementById('receiptMethod').innerText = method;
           document.getElementById('reportPaymentReceipt').style.display = 'block';
+
+          cachedPendingNotices.unshift({
+            id: noticeId,
+            name: authenticatedClient,
+            amount: amount,
+            method: method,
+            refNote: refNote,
+            status: 'PENDING',
+            timestamp: 'Just now'
+          });
+          renderPendingNoticesStrip();
         } else {
           alert('❌ Submission error: ' + (res ? res.message : 'Unknown error'));
         }
@@ -456,15 +818,10 @@
       }
     }
 
-    function clientSignOut() {
-      sessionStorage.removeItem('bdc_client_session');
-      window.location.href = 'login.html';
-    }
-
     function downloadPDF() {
       const el = document.getElementById('portalContent');
       const btns = document.getElementById('actionButtons');
-      btns.style.display = 'none';
+      if (btns) btns.style.display = 'none';
 
       const opt = {
         margin: 0.4,
@@ -475,24 +832,14 @@
       };
 
       html2pdf().set(opt).from(el).save().then(() => {
-        btns.style.display = 'grid';
+        if (btns) btns.style.display = '';
       });
-    }
-
-    let cachedClientLedger = [];
-    let currentClientBalance = 0;
-    let activeClientFilter = 'all';
-
-    function escapeClientHtml(str) {
-      return String(str || '').replace(/[&<>'"]/g, tag => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
-      }[tag] || tag));
     }
 
     function formatClientDate(dateStr) {
       const s = String(dateStr || '').trim();
       if (!s) return '—';
-      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
       if (!m) return s;
       const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
       const mon = months[parseInt(m[2], 10) - 1] || m[2];
@@ -517,6 +864,181 @@
       if (inp && currentClientBalance > 0) {
         inp.value = currentClientBalance.toFixed(2);
       }
+    }
+
+    // ==============================================
+    // INTERACTIVE 27.9% APR PAYOFF & SAVINGS SIMULATOR
+    // ==============================================
+    function simulateLoanPayoff(balance, aprPct, monthlyPayment) {
+      if (balance <= 0.004) return { months: 0, totalInterest: 0, viable: true };
+      const r = (Number(aprPct) || 0) / 100 / 12;
+      if (monthlyPayment <= 0) return { months: Infinity, totalInterest: Infinity, viable: false };
+      if (r > 0 && monthlyPayment <= balance * r + 0.01) {
+        return { months: Infinity, totalInterest: Infinity, viable: false };
+      }
+
+      let rem = balance;
+      let months = 0;
+      let totalInt = 0;
+      while (rem > 0.004 && months < 240) {
+        const interest = Math.round(rem * r * 100) / 100;
+        totalInt += interest;
+        rem = rem + interest - monthlyPayment;
+        months++;
+      }
+      return {
+        months: months,
+        totalInterest: Math.round(totalInt * 100) / 100,
+        viable: rem <= 0.004
+      };
+    }
+
+    function initPayoffSimulator() {
+      const slider = document.getElementById('simSlider');
+      if (!slider) return;
+
+      const bal = Math.max(0, Number(currentClientBalance) || 0);
+      const aprBadge = document.getElementById('simAprBadge');
+      if (aprBadge) aprBadge.innerText = `${currentClientApr.toFixed(1)}% APR`;
+
+      if (bal <= 0.004) {
+        slider.min = '0';
+        slider.max = '100';
+        slider.value = '0';
+        slider.disabled = true;
+        document.getElementById('simMonthlyVal').innerText = '$0 / mo';
+        document.getElementById('simMonthsVal').innerText = 'Paid Off 🎉';
+        document.getElementById('simInterestVal').innerText = '$0.00';
+        document.getElementById('simSavingsPill').innerText = 'Zero balance';
+        document.getElementById('simMinLabel').innerText = 'Min: $0';
+        document.getElementById('simMaxLabel').innerText = 'Payoff: $0';
+        updateQuickPayLinks();
+        return;
+      }
+
+      slider.disabled = false;
+      const monthlyRate = (currentClientApr / 100) / 12;
+      const minViable = Math.max(25, Math.ceil((bal * monthlyRate + 15) / 5) * 5);
+      const minPay = Math.min(Math.ceil(bal), minViable);
+      const maxPay = Math.max(minPay, Math.ceil(bal / 5) * 5);
+      const defaultPay = Math.min(maxPay, Math.max(minPay, Math.round((bal / 4) / 5) * 5));
+
+      slider.min = String(minPay);
+      slider.max = String(maxPay);
+      slider.step = '5';
+      slider.value = String(defaultPay);
+
+      document.getElementById('simMinLabel').innerText = `Min: ${formatMoney(minPay)}`;
+      document.getElementById('simMaxLabel').innerText = `Payoff: ${formatMoney(bal)}`;
+
+      updatePayoffSimulator();
+    }
+
+    function updatePayoffSimulator() {
+      const slider = document.getElementById('simSlider');
+      if (!slider) return;
+      const bal = Math.max(0, Number(currentClientBalance) || 0);
+      if (bal <= 0.004) return;
+
+      const chosen = Math.min(bal, parseFloat(slider.value) || 0);
+      const minBaseline = Math.min(bal, parseFloat(slider.min) || 25);
+
+      document.getElementById('simMonthlyVal').innerText = `${formatMoney(chosen)} / mo`;
+
+      const sim = simulateLoanPayoff(bal, currentClientApr, chosen);
+      const baseSim = simulateLoanPayoff(bal, currentClientApr, minBaseline);
+
+      const monthsEl = document.getElementById('simMonthsVal');
+      const intEl = document.getElementById('simInterestVal');
+      const saveEl = document.getElementById('simSavingsPill');
+
+      if (!sim.viable) {
+        monthsEl.innerText = 'Increase payment';
+        intEl.innerText = '—';
+        saveEl.innerText = 'Covers interest only';
+      } else {
+        monthsEl.innerText = sim.months === 1 ? '1 Month' : `${sim.months} Months`;
+        intEl.innerText = formatMoney(sim.totalInterest);
+        const saved = baseSim.viable ? Math.max(0, baseSim.totalInterest - sim.totalInterest) : 0;
+        saveEl.innerText = saved > 0.01 ? `Save ${formatMoney(saved)} interest` : 'Minimum payment baseline';
+      }
+
+      updateQuickPayLinks();
+    }
+
+    function setQuickPayMode(mode) {
+      quickPayMode = mode;
+      const chipSim = document.getElementById('chipUseSim');
+      const chipFull = document.getElementById('chipUseFull');
+      if (chipSim) chipSim.classList.toggle('active', mode === 'sim');
+      if (chipFull) chipFull.classList.toggle('active', mode === 'full');
+      updateQuickPayLinks();
+    }
+
+    function updateQuickPayLinks() {
+      const bal = Math.max(0, Number(currentClientBalance) || 0);
+      const sliderVal = parseFloat(document.getElementById('simSlider')?.value) || 0;
+      const chosenAmt = (quickPayMode === 'full')
+        ? bal
+        : Math.min(bal, sliderVal > 0 ? sliderVal : bal);
+
+      currentChosenPayAmount = Math.round(chosenAmt * 100) / 100;
+
+      const chipSim = document.getElementById('chipUseSim');
+      const chipFull = document.getElementById('chipUseFull');
+      if (chipSim) chipSim.innerText = `Simulator (${formatMoney(Math.min(bal, sliderVal || bal))})`;
+      if (chipFull) chipFull.innerText = `Full Balance (${formatMoney(bal)})`;
+
+      const cashAppLink = document.getElementById('cashAppPayLink');
+      const venmoLink = document.getElementById('venmoPayLink');
+
+      if (currentChosenPayAmount > 0) {
+        const amtStr = currentChosenPayAmount.toFixed(2);
+        const note = encodeURIComponent(`BDC Vault Payment - ${authenticatedClient || 'Borrower'}`);
+        if (cashAppLink) {
+          cashAppLink.href = `${BANK_CONFIG.CASH_APP_URL}/${amtStr}`;
+          cashAppLink.innerText = `💸 Cash App • ${formatMoney(currentChosenPayAmount)}`;
+        }
+        if (venmoLink) {
+          venmoLink.href = `${BANK_CONFIG.VENMO_URL}?txn=pay&amount=${amtStr}&note=${note}`;
+          venmoLink.innerText = `📱 Venmo • ${formatMoney(currentChosenPayAmount)}`;
+        }
+      } else {
+        if (cashAppLink) {
+          cashAppLink.href = BANK_CONFIG.CASH_APP_URL;
+          cashAppLink.innerText = `💸 Cash App (${BANK_CONFIG.CASH_APP_HANDLE})`;
+        }
+        if (venmoLink) {
+          venmoLink.href = BANK_CONFIG.VENMO_URL;
+          venmoLink.innerText = `📱 Venmo (${BANK_CONFIG.VENMO_HANDLE})`;
+        }
+      }
+    }
+
+    function renderPendingNoticesStrip() {
+      const strip = document.getElementById('pendingPaymentsStrip');
+      if (!strip) return;
+      const pending = (cachedPendingNotices || []).filter(n => String(n.status || 'PENDING').toUpperCase() === 'PENDING');
+      if (pending.length === 0) {
+        strip.style.display = 'none';
+        strip.innerHTML = '';
+        return;
+      }
+
+      strip.style.display = 'flex';
+      strip.innerHTML = pending.map(n => `
+        <div class="pending-strip-row">
+          <div>
+            <strong>⏳ Pending Reported Payment:</strong>
+            <span style="color:white; font-weight:700;">${escapeHtml(formatMoney(n.amount))}</span>
+            via <strong style="color:white;">${escapeHtml(n.method || 'Cash App')}</strong>
+            &bull; Waiting for admin confirmation
+          </div>
+          <span style="background:rgba(251,191,36,0.18); color:#fbbf24; border:1px solid rgba(251,191,36,0.45); padding:3px 10px; border-radius:999px; font-size:0.75rem; font-weight:700; white-space:nowrap;">
+            Pending Review
+          </span>
+        </div>
+      `).join('');
     }
 
     function setClientFilter(filter) {
@@ -554,6 +1076,7 @@
         const isPayment = (type === 'Payment' || amt < 0);
         const displayAmt = isPayment ? `-${formatMoney(amt)}` : `+${formatMoney(amt)}`;
         const txClass = isPayment ? 'Payment' : 'tx-charge';
+        const balDisp = formatBalanceDisplay(runBal);
 
         let pillCls = 'tx-badge-chg';
         let typeBadge = type;
@@ -567,15 +1090,15 @@
         html += `
           <div class="tx-item">
             <div style="min-width:0; padding-right:10px;">
-              <div style="font-weight:600; color:white;">${escapeClientHtml(desc)}</div>
+              <div style="font-weight:600; color:white; word-break:break-word;">${escapeHtml(desc)}</div>
               <div style="font-size:0.78rem; color:var(--text-muted); margin-top:4px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                <span>${escapeClientHtml(formatClientDate(tx[0]))}</span>
-                <span class="tx-badge-pill ${pillCls}">${escapeClientHtml(typeBadge)}</span>
+                <span>${escapeHtml(formatClientDate(tx[0]))}</span>
+                <span class="tx-badge-pill ${pillCls}">${escapeHtml(typeBadge)}</span>
               </div>
             </div>
             <div style="text-align:right; flex-shrink:0;">
-              <div class="tx-amount ${txClass}" style="font-family:var(--font-heading); font-weight:700; font-size:1.08rem; font-variant-numeric:tabular-nums;">${displayAmt}</div>
-              <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px; font-variant-numeric:tabular-nums;">Bal: ${formatMoney(runBal)}</div>
+              <div class="tx-amount ${txClass}" style="font-family:var(--font-heading); font-weight:700; font-size:1.06rem; font-variant-numeric:tabular-nums;">${escapeHtml(displayAmt)}</div>
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px; font-variant-numeric:tabular-nums;">Bal: ${balDisp.html}</div>
             </div>
           </div>
         `;
@@ -583,30 +1106,58 @@
       txContainer.innerHTML = html;
     }
 
+    function hasPaidCurrentBillingCycle(ledger) {
+      const now = new Date();
+      const curYear = now.getFullYear();
+      const curMonth = now.getMonth() + 1; // 1-12
+      return (ledger || []).some(tx => {
+        const type = String(tx[1] || '');
+        const amt = parseFloat(tx[3]) || 0;
+        if (type !== 'Payment' && amt >= 0) return false;
+        const m = String(tx[0] || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (!m) return false;
+        const y = parseInt(m[1], 10);
+        const mo = parseInt(m[2], 10);
+        const d = parseInt(m[3], 10);
+        return (y === curYear && mo === curMonth && d <= 11);
+      });
+    }
+
     async function loadClientPortalData() {
       if (!authenticatedClient) return;
 
-      document.getElementById('clientHeader').innerHTML = `Account Statement &bull; <strong>${escapeClientHtml(authenticatedClient)}</strong>`;
-      document.getElementById('asOfDate').innerText = `As of ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+      const navName = document.getElementById('navClientName');
+      if (navName) navName.innerText = authenticatedClient;
+      document.getElementById('asOfDate').innerText =
+        `Signed Token Verified • Read-Only • As of ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
 
       const errBanner = document.getElementById('portalErrorBanner');
       if (errBanner) errBanner.style.display = 'none';
 
-      // Fetch live statement data from API (never fabricate fake $5,000 data)
       const data = await fetchBankApi('ledger', { client: authenticatedClient });
+
+      if (data && (data.unauthorized === true || data.error === 'Unauthorized')) {
+        if (!isAdminPreview) {
+          clearClientSession();
+          window.location.replace('login.html?msg=unauthorized');
+          return;
+        }
+      }
 
       document.getElementById('loader').style.display = 'none';
       document.getElementById('portalContent').style.display = 'block';
 
-      if (!data) {
+      if (!data || data.error) {
         if (errBanner) errBanner.style.display = 'flex';
         cachedClientLedger = [];
         currentClientBalance = 0;
-        document.getElementById('clientBalance').innerText = formatMoney(0);
+        document.getElementById('clientBalance').innerHTML = formatBalanceDisplay(0).html;
         document.getElementById('clientKpiPaid').innerText = formatMoney(0);
         document.getElementById('clientKpiCharged').innerText = formatMoney(0);
         document.getElementById('clientKpiLastPay').innerText = '—';
+        document.getElementById('dueDateHeadline').innerText = 'Unavailable';
         document.getElementById('dueDateBadge').innerText = 'Status Unavailable';
+        initPayoffSimulator();
         renderClientTransactions();
         return;
       }
@@ -614,16 +1165,33 @@
       const ledger = Array.isArray(data.ledger) ? data.ledger : [];
       cachedClientLedger = ledger;
 
-      const principal = (data.profile && Number(data.profile.startingPrincipal) > 0) ? Number(data.profile.startingPrincipal) : 0;
+      const profile = data.profile || {};
+      const principal = (Number(profile.startingPrincipal) > 0) ? Number(profile.startingPrincipal) : 0;
+      const interestEnabled = profile.interestEnabled !== false;
+      currentClientApr = interestEnabled ? BANK_CONFIG.DEFAULT_APR : 0;
+
       const lastTx = ledger.length > 0 ? ledger[ledger.length - 1] : null;
       const balance = lastTx ? (parseFloat(lastTx[4]) || 0) : 0;
       currentClientBalance = balance;
 
-      document.getElementById('clientBalance').innerText = formatMoney(balance);
+      // Render balance with emerald credit formatting for overpayments
+      const balDisp = formatBalanceDisplay(balance);
+      const balEl = document.getElementById('clientBalance');
+      balEl.innerHTML = balDisp.html;
+      document.getElementById('balanceSubNote').innerText = balDisp.isCredit
+        ? 'Account has an active overpayment credit'
+        : (balDisp.isZero ? 'Account balance is paid in full' : 'Overpayments show emerald credit');
 
+      // APR Card
+      document.getElementById('clientAprValue').innerText = interestEnabled ? '27.90% APR' : '0.00% APR';
+      document.getElementById('clientAprSub').innerText = interestEnabled
+        ? 'Idempotent monthly billing'
+        : 'Interest currently paused on account';
+
+      // Pay Full Balance button in report modal
       const payFullBtn = document.getElementById('btnReportPayFull');
       if (payFullBtn) {
-        payFullBtn.innerText = `✅ Pay Full Balance (${formatMoney(balance)})`;
+        payFullBtn.innerText = `✅ Pay Full Balance (${formatMoney(Math.max(0, balance))})`;
         payFullBtn.style.display = balance > 0 ? 'inline-block' : 'none';
       }
 
@@ -645,37 +1213,77 @@
       document.getElementById('clientKpiCharged').innerText = formatMoney(totalCharged);
       document.getElementById('clientKpiLastPay').innerText = lastPayDate;
 
+      // Payoff Progress Bar
       if (principal > 0) {
         document.getElementById('progressSection').style.display = 'block';
-        let percent = Math.min(100, Math.max(0, ((principal - balance) / principal) * 100));
+        const percent = Math.min(100, Math.max(0, ((principal - Math.max(0, balance)) / principal) * 100));
         setTimeout(() => {
-          document.getElementById('progressBar').style.width = percent + '%';
-        }, 100);
-        document.getElementById('progressText').innerText = percent.toFixed(1) + '% Paid Off';
+          document.getElementById('progressBar').style.width = percent.toFixed(1) + '%';
+        }, 80);
+        document.getElementById('progressText').innerText = `${percent.toFixed(1)}% Paid Off`;
         document.getElementById('principalText').innerText = `Principal: ${formatMoney(principal)}`;
       } else {
         document.getElementById('progressSection').style.display = 'none';
       }
 
-      // Next due
-      const today = new Date();
-      let nextDue = new Date(today.getFullYear(), today.getMonth(), 11);
-      if (today.getDate() > 11) nextDue.setMonth(nextDue.getMonth() + 1);
-      const diffDays = Math.ceil(Math.abs(nextDue - today) / (1000 * 60 * 60 * 24));
-      
-      const dueBadge = document.getElementById('dueDateBadge');
-      if (balance <= 0) {
-        dueBadge.innerText = 'Paid in Full 🎉';
-        dueBadge.className = 'badge badge-paid';
-      } else {
-        dueBadge.innerText = `Next Due: ${nextDue.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} (${diffDays} days)`;
-        dueBadge.className = 'badge badge-due';
+      // Current Cycle Paid Banner + Next Due Date
+      const paidBefore11th = hasPaidCurrentBillingCycle(ledger);
+      const cycleBanner = document.getElementById('cyclePaidBanner');
+      if (cycleBanner) {
+        cycleBanner.style.display = (paidBefore11th && balance > 0) ? 'flex' : 'none';
       }
 
+      const today = new Date();
+      let nextDue = new Date(today.getFullYear(), today.getMonth(), 11);
+      if (today.getDate() > 11 || paidBefore11th) {
+        nextDue = new Date(today.getFullYear(), today.getMonth() + 1, 11);
+      }
+      const diffDays = Math.max(0, Math.ceil((nextDue - today) / (1000 * 60 * 60 * 24)));
+
+      const dueHeadline = document.getElementById('dueDateHeadline');
+      const dueBadge = document.getElementById('dueDateBadge');
+      if (balance <= 0.004) {
+        dueHeadline.innerText = 'Paid in Full 🎉';
+        dueHeadline.style.color = '#10b981';
+        dueBadge.innerText = balDisp.isCredit ? 'Credit balance active' : 'No payment due';
+      } else if (paidBefore11th) {
+        dueHeadline.innerText = 'Cycle Paid ✅';
+        dueHeadline.style.color = '#10b981';
+        dueBadge.innerText = `Next due ${nextDue.toLocaleDateString('en-US', { month: 'short' })} ${formatOrdinal(11)} (${diffDays}d)`;
+      } else {
+        dueHeadline.innerText = `Before ${formatOrdinal(11)}`;
+        dueHeadline.style.color = '#fbbf24';
+        dueBadge.innerText = `Next due ${nextDue.toLocaleDateString('en-US', { month: 'short' })} ${formatOrdinal(11)} (${diffDays} days)`;
+      }
+
+      // Pending Reported Payments Strip
+      if (Array.isArray(data.pendingNotices)) {
+        cachedPendingNotices = data.pendingNotices;
+        renderPendingNoticesStrip();
+      } else {
+        fetchBankApi('payment_notices', { client: authenticatedClient }).then(notices => {
+          if (Array.isArray(notices)) {
+            const clientLower = String(authenticatedClient || '').toLowerCase();
+            cachedPendingNotices = notices.filter(n =>
+              String(n.status || '').toUpperCase() === 'PENDING' &&
+              String(n.name || '').toLowerCase() === clientLower
+            );
+            renderPendingNoticesStrip();
+          }
+        }).catch(() => {});
+      }
+
+      initPayoffSimulator();
       renderClientTransactions();
     }
 
-    window.onload = loadClientPortalData;
+    document.addEventListener('DOMContentLoaded', () => {
+      const slider = document.getElementById('simSlider');
+      if (slider) {
+        slider.addEventListener('input', updatePayoffSimulator);
+      }
+      loadClientPortalData();
+    });
   </script>
 </body>
 </html>

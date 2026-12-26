@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v5.0.0] - 2026-12-26
+### Added
+- Switched all API calls to signed POST JSON sessions.
+- Added interactive 27.9% APR Payoff Simulator in Borrower Portal.
+- Added Pending Reported Payments strip and pre-filled Quick Pay.
+- Added Billing-Cycle Health Bar with 1-click unpaid reminders.
+- Added Recurring Bill editor and Payment Notice history table.
+- Added Firebase Hosting config for dual-domain cloud sync.
+### Changed
+- Restyled Bills Tracker in Obsidian Purple behind Admin login.
+- Replaced inline click handlers with secure data-attribute delegation.
+- Added emerald credit display for negative overpaid balances.
+- Upgraded mobile responsiveness, tap targets, and pinch-to-zoom.
+### Fixed
+- Fixed Service Worker cache bloat by excluding version checks.
+- Fixed date ordinal typos and duplicate underwriting table rows.
+- Removed hardcoded demo loan seeds and personal bill fallbacks.
+
 ## [v4.21.0] - 2026-12-13
 ### Changed
 - Moved Quick Pay strip above Client Transaction History.

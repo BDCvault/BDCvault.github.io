@@ -1,11 +1,12 @@
 {
-  "version": "4.21.0",
+  "version": "5.0.0",
   "forceReload": true,
-  "releaseDate": "December 13, 2026",
+  "releaseDate": "December 26, 2026",
   "notes": [
-    "Moved Quick Pay buttons above Client Transaction History.",
-    "Added 3-card client summary strip and transaction filters.",
-    "Added 1-click Copy Handle and Pay Full Balance.",
-    "Removed fake $5,000 fallback on empty client ledgers."
+    "Secured all API calls with signed POST sessions.",
+    "Added interactive 27.9% APR Payoff Simulator in Portal.",
+    "Added Billing-Cycle Health Bar and Payment Notice History.",
+    "Restyled Bills & Debt Tracker in Obsidian Purple dark mode.",
+    "Upgraded mobile responsiveness, tap targets, and pinch-to-zoom."
   ]
 }
